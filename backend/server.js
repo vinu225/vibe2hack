@@ -52,11 +52,8 @@ if (cluster.isPrimary) {
   const app = express();
 
   // === Database Initialization ===
-
-  // Commented db.js import so that the app can run on MongoDB only to rectify the issue of multiple database connections
-
-  // require("./config/db.js");     // PostgreSQL
-  require("./config/mongo.js"); // MongoDB
+  const initDb = require("./db/init.js");
+  initDb();
 
   // === Swagger Docs ===
   const { swaggerUi, specs } = require("./config/swagger.js");
