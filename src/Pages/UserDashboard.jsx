@@ -1,6 +1,5 @@
 import React, { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
-import { useUser } from "@clerk/clerk-react";
 import { 
   LayoutDashboard, 
   FileText, 
@@ -25,7 +24,14 @@ import SeveritySlider from '../components/report/SeveritySlider';
 import LocationPicker from '../components/report/LocationPicker';
 
 const UserDashboard = () => {
-  const { user } = useUser();
+  // Auth bypassed — static guest user (replace with real auth when needed)
+  const user = {
+    firstName: "Guest",
+    lastName: "User",
+    fullName: "Guest User",
+    imageUrl: null,
+    primaryEmailAddress: { emailAddress: "citizen@civiclens.org" }
+  };
   const navigate = useNavigate();
 
   const [activeTab, setActiveTab] = useState("dashboard");
