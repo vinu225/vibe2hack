@@ -11,7 +11,6 @@ import {
   CheckCircle2, 
   AlertCircle, 
   Plus, 
-  Upload,
   Calendar,
   Phone,
   Mail,
@@ -20,6 +19,10 @@ import {
 import toast from "react-hot-toast";
 import csrfManager from "../utils/csrfManager";
 import Switch from '../DarkModeToggle';
+import MediaCapture from '../components/report/MediaCapture';
+import FileUpload from '../components/report/FileUpload';
+import SeveritySlider from '../components/report/SeveritySlider';
+import LocationPicker from '../components/report/LocationPicker';
 
 const UserDashboard = () => {
   const { user } = useUser();
@@ -37,9 +40,16 @@ const UserDashboard = () => {
     phone: "",
     email: "citizen@civiclens.org",
     notifyByEmail: false,
-    file: null
   });
   const [submitLoading, setSubmitLoading] = useState(false);
+
+  // Vibe_codeing media state
+  const [photoCapture, setPhotoCapture] = useState(null);  // from camera
+  const [photoUpload, setPhotoUpload]   = useState(null);  // from drag-drop
+  const [audioBlob, setAudioBlob]       = useState(null);  // voice note
+  const [severity, setSeverity]         = useState(3);     // 1-5 slider
+  const [coords, setCoords]             = useState(null);  // GPS
+  const locationPickerRef               = useRef(null);
 
   // Notifications dropdown
   const [showNotifications, setShowNotifications] = useState(false);
@@ -91,7 +101,7 @@ const UserDashboard = () => {
     };
   }, [dropdownRef]);
 
-  // Submit Issue
+  // Submit Issue (enhanced with Vibe_codeing: camera, audio, severity, GPS)
   const handleFormSubmit = async (e) => {
     e.preventDefault();
     if (!formData.title || !formData.description || !formData.email) {
@@ -100,15 +110,47 @@ const UserDashboard = () => {
     }
 
     setSubmitLoading(true);
+
+    // Resolve GPS coordinates via LocationPicker ref
+    let locationCoords = coords;
+    try {
+      if (locationPickerRef.current) {
+        locationCoords = await locationPickerRef.current.getCoordinates();
+        setCoords(locationCoords);
+      }
+    } catch (err) {
+      // Location is optional — warn but continue
+      console.warn('Geolocation skipped:', err.message);
+    }
     try {
       const body = new FormData();
-      body.append("title", formData.title);
-      body.append("description", formData.description);
-      body.append("phone", formData.phone);
-      body.append("email", formData.email);
+      body.append("title",        formData.title);
+      body.append("description",  formData.description);
+      body.append("phone",        formData.phone);
+      body.append("email",        formData.email);
       body.append("notifyByEmail", formData.notifyByEmail ? "true" : "false");
-      if (formData.file) {
-        body.append("file", formData.file);
+      body.append("severity",     severity);
+
+      // Attach location data
+      if (locationCoords) {
+        body.append("latitude",     locationCoords.latitude);
+        body.append("longitude",    locationCoords.longitude);
+        body.append("location_text", `${locationCoords.latitude.toFixed(6)}, ${locationCoords.longitude.toFixed(6)}`);
+      }
+
+      // Attach image: prefer camera capture, then drag-drop upload
+      const finalPhoto = photoCapture || photoUpload;
+      if (finalPhoto) {
+        if (finalPhoto instanceof Blob && !(finalPhoto instanceof File)) {
+          body.append("file", finalPhoto, "captured-camera.jpg");
+        } else {
+          body.append("file", finalPhoto);
+        }
+      }
+
+      // Attach audio voice note
+      if (audioBlob) {
+        body.append("audio", audioBlob, "voicenote.webm");
       }
 
       const response = await csrfManager.secureFetch("http://localhost:5000/api/issues", {
@@ -122,14 +164,12 @@ const UserDashboard = () => {
       }
 
       toast.success("🎉 Issue reported successfully!");
-      setFormData({
-        title: "",
-        description: "",
-        phone: "",
-        email: user?.primaryEmailAddress?.emailAddress || "citizen@civiclens.org",
-        notifyByEmail: false,
-        file: null
-      });
+      setFormData({ title: "", description: "", phone: "", email: user?.primaryEmailAddress?.emailAddress || "citizen@civiclens.org", notifyByEmail: false });
+      setPhotoCapture(null);
+      setPhotoUpload(null);
+      setAudioBlob(null);
+      setSeverity(3);
+      setCoords(null);
       fetchIssues();
       setActiveTab("dashboard");
     } catch (err) {
@@ -377,88 +417,107 @@ const UserDashboard = () => {
             </div>
           )}
 
-          {/* Tab 2: Report Issue Form */}
+          {/* Tab 2: Report Issue Form — enhanced with Vibe_codeing */}
           {activeTab === "issues" && (
             <div className="max-w-2xl mx-auto bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-2xl p-8 shadow-sm animate-fade-slide-up">
               <div className="mb-6">
                 <h3 className="text-xl font-bold text-slate-900 dark:text-white">Submit a Civic Report</h3>
-                <p className="text-sm text-slate-400 mt-1">Please provide accurate description and location detail</p>
+                <p className="text-sm text-slate-400 mt-1">Document the hazard with media, rate severity, and pin your location</p>
               </div>
 
-              <form onSubmit={handleFormSubmit} className="space-y-6">
-                <div>
-                  <label className="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
-                    Issue Title
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    placeholder="E.g., Large pothole on main road"
-                    className="w-full rounded-xl px-4 py-3 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 outline-none focus:border-[#00C853] focus:ring-1 focus:ring-[#00C853] transition"
-                    value={formData.title}
-                    onChange={(e) => setFormData(prev => ({ ...prev, title: e.target.value }))}
-                  />
-                </div>
+              <form onSubmit={handleFormSubmit} className="space-y-8">
 
-                <div>
-                  <label className="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
-                    Description
-                  </label>
-                  <textarea
-                    rows={4}
-                    required
-                    placeholder="Provide description of the civic problem..."
-                    className="w-full rounded-xl px-4 py-3 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 outline-none focus:border-[#00C853] focus:ring-1 focus:ring-[#00C853] transition resize-none"
-                    value={formData.description}
-                    onChange={(e) => setFormData(prev => ({ ...prev, description: e.target.value }))}
-                  />
-                </div>
-
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                {/* Basic info */}
+                <div className="space-y-5">
                   <div>
-                    <label className="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
-                      Phone Number
-                    </label>
+                    <label className="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Issue Title</label>
                     <input
-                      type="tel"
-                      placeholder="Your mobile phone"
-                      className="w-full rounded-xl px-4 py-3 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 outline-none focus:border-[#00C853] focus:ring-1 focus:ring-[#00C853] transition"
-                      value={formData.phone}
-                      onChange={(e) => setFormData(prev => ({ ...prev, phone: e.target.value }))}
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
-                      Email Address
-                    </label>
-                    <input
-                      type="email"
+                      type="text"
                       required
-                      placeholder="yourmail@gmail.com"
+                      placeholder="E.g., Large pothole on main road"
                       className="w-full rounded-xl px-4 py-3 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 outline-none focus:border-[#00C853] focus:ring-1 focus:ring-[#00C853] transition"
-                      value={formData.email}
-                      onChange={(e) => setFormData(prev => ({ ...prev, email: e.target.value }))}
+                      value={formData.title}
+                      onChange={(e) => setFormData(prev => ({ ...prev, title: e.target.value }))}
                     />
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Description</label>
+                    <textarea
+                      rows={3}
+                      required
+                      placeholder="Provide a description of the civic problem..."
+                      className="w-full rounded-xl px-4 py-3 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 outline-none focus:border-[#00C853] focus:ring-1 focus:ring-[#00C853] transition resize-none"
+                      value={formData.description}
+                      onChange={(e) => setFormData(prev => ({ ...prev, description: e.target.value }))}
+                    />
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                    <div>
+                      <label className="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Phone Number</label>
+                      <input
+                        type="tel"
+                        placeholder="Your mobile phone"
+                        className="w-full rounded-xl px-4 py-3 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 outline-none focus:border-[#00C853] focus:ring-1 focus:ring-[#00C853] transition"
+                        value={formData.phone}
+                        onChange={(e) => setFormData(prev => ({ ...prev, phone: e.target.value }))}
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Email Address</label>
+                      <input
+                        type="email"
+                        required
+                        placeholder="yourmail@gmail.com"
+                        className="w-full rounded-xl px-4 py-3 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 outline-none focus:border-[#00C853] focus:ring-1 focus:ring-[#00C853] transition"
+                        value={formData.email}
+                        onChange={(e) => setFormData(prev => ({ ...prev, email: e.target.value }))}
+                      />
+                    </div>
                   </div>
                 </div>
 
-                {/* File Upload */}
-                <div>
-                  <label className="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
-                    Attach Image
-                  </label>
-                  <div className="w-full border border-dashed border-slate-200 dark:border-slate-800 rounded-xl p-6 bg-slate-50 dark:bg-slate-900 text-center relative hover:bg-slate-100 transition cursor-pointer">
-                    <input
-                      type="file"
-                      accept="image/*"
-                      className="absolute inset-0 opacity-0 cursor-pointer"
-                      onChange={(e) => setFormData(prev => ({ ...prev, file: e.target.files[0] }))}
-                    />
-                    <Upload className="w-8 h-8 text-slate-400 mx-auto mb-2" />
-                    <span className="text-sm font-semibold text-slate-600 dark:text-slate-300">
-                      {formData.file ? formData.file.name : "Click to select or drop report image"}
-                    </span>
+                {/* Step 1: Camera + Audio capture */}
+                <div className="space-y-3">
+                  <div className="flex items-center gap-2 pb-2 border-b border-slate-100 dark:border-slate-800">
+                    <span className="flex items-center justify-center w-6 h-6 rounded-full bg-emerald-50 text-[#00C853] text-xs font-bold">1</span>
+                    <h4 className="font-semibold text-slate-700 dark:text-slate-300 text-sm tracking-wide uppercase">Capture Evidence</h4>
                   </div>
+                  <MediaCapture
+                    onPhotoCapture={(blob) => setPhotoCapture(blob)}
+                    onAudioCapture={(blob) => setAudioBlob(blob)}
+                  />
+                </div>
+
+                {/* Step 2: Drag-and-drop file upload (fallback) */}
+                <div className="space-y-3">
+                  <div className="flex items-center gap-2 pb-2 border-b border-slate-100 dark:border-slate-800">
+                    <span className="flex items-center justify-center w-6 h-6 rounded-full bg-emerald-50 text-[#00C853] text-xs font-bold">2</span>
+                    <h4 className="font-semibold text-slate-700 dark:text-slate-300 text-sm tracking-wide uppercase">Upload Image (optional fallback)</h4>
+                  </div>
+                  <FileUpload onFileSelect={(file) => setPhotoUpload(file)} />
+                </div>
+
+                {/* Step 3: Severity slider */}
+                <div className="space-y-3">
+                  <div className="flex items-center gap-2 pb-2 border-b border-slate-100 dark:border-slate-800">
+                    <span className="flex items-center justify-center w-6 h-6 rounded-full bg-emerald-50 text-[#00C853] text-xs font-bold">3</span>
+                    <h4 className="font-semibold text-slate-700 dark:text-slate-300 text-sm tracking-wide uppercase">Severity Rating</h4>
+                  </div>
+                  <SeveritySlider value={severity} onChange={(val) => setSeverity(val)} />
+                </div>
+
+                {/* Step 4: GPS Location picker */}
+                <div className="space-y-3">
+                  <div className="flex items-center gap-2 pb-2 border-b border-slate-100 dark:border-slate-800">
+                    <span className="flex items-center justify-center w-6 h-6 rounded-full bg-emerald-50 text-[#00C853] text-xs font-bold">4</span>
+                    <h4 className="font-semibold text-slate-700 dark:text-slate-300 text-sm tracking-wide uppercase">Pin Location</h4>
+                  </div>
+                  <LocationPicker
+                    ref={locationPickerRef}
+                    onLocationChange={(loc) => setCoords(loc)}
+                  />
                 </div>
 
                 <div className="flex items-center gap-3">
@@ -476,8 +535,9 @@ const UserDashboard = () => {
 
                 <button
                   type="submit"
+                  id="issue-submit-btn"
                   disabled={submitLoading}
-                  className="w-full bg-[#00C853] hover:bg-[#00B24A] text-white py-3 rounded-xl font-bold transition shadow-md shadow-emerald-500/10 flex items-center justify-center gap-2"
+                  className="w-full bg-[#00C853] hover:bg-[#00B24A] text-white py-3.5 rounded-xl font-bold transition shadow-md shadow-emerald-500/10 flex items-center justify-center gap-2"
                 >
                   {submitLoading ? (
                     <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
@@ -491,6 +551,7 @@ const UserDashboard = () => {
               </form>
             </div>
           )}
+
 
           {/* Tab 3: Profile Detail */}
           {activeTab === "profile" && (

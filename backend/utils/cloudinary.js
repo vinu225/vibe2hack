@@ -1,6 +1,7 @@
 const cloudinary = require('cloudinary').v2;
 require('dotenv').config();
 const fs = require("fs");
+const streamifier = require("streamifier");
 
 cloudinary.config({
   cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
@@ -8,6 +9,7 @@ cloudinary.config({
   api_secret: process.env.CLOUDINARY_API_SECRET,
 });
 
+// Upload from disk path (legacy — used by existing disk-storage routes)
 const uploadOnCloudinary = async (localFilePath) => {
   try {     
     if (!localFilePath) return null;
@@ -30,4 +32,18 @@ const uploadOnCloudinary = async (localFilePath) => {
   }
 };
 
-module.exports =  {uploadOnCloudinary}
+// Upload directly from an in-memory Buffer (used by memory-storage multer routes)
+const uploadFromBuffer = (buffer) => {
+  return new Promise((resolve, reject) => {
+    const uploadStream = cloudinary.uploader.upload_stream(
+      { resource_type: "auto" },
+      (error, result) => {
+        if (error) return reject(error);
+        resolve(result);
+      }
+    );
+    streamifier.createReadStream(buffer).pipe(uploadStream);
+  });
+};
+
+module.exports = { uploadOnCloudinary, uploadFromBuffer };

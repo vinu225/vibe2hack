@@ -81,8 +81,9 @@ if (cluster.isPrimary) {
   // CSRF Protection (skip for certain routes)
   const csrfSkipRoutes = [
     "/api/contributors", // Public read-only API
-    "/api-docs", // Swagger documentation
+    "/api-docs",         // Swagger documentation
     "/api/auth/webhook", // Potential webhooks (if any)
+    "/api/issues",       // Multipart file+audio upload — CSRF token not in FormData
   ];
   app.use(skipCSRFForRoutes(csrfSkipRoutes));
 

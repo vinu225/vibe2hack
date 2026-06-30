@@ -1,366 +1,409 @@
-# 🚧 CivicLens – Local Civic Issue Reporting App  
+<div align="center">
 
-**Domain**: Governance / Public Welfare  
-**Tagline**: Empowering citizens, enabling better governance.  
+# 🏛️ CivicLens
 
-## 🧠 Overview
-  
-**CivicLens** is a full-stack web application designed to streamline the process of reporting, tracking, and resolving local civic issues such as potholes, broken streetlights, and uncollected garbage. It provides a bridge between citizens and municipal authorities, bringing accountability and transparency to local issue resolution. 
+**AI-Powered Civic Hazard Reporting Platform**
 
-![Image](https://github.com/user-attachments/assets/a5c04052-c62e-4885-ad14-9084a63272f2)
-*Caption: Citizen view showing issue reporting interface*
+*Empowering citizens to document, triage, and escalate local infrastructure issues with the power of Gemini AI*
 
-## 🚨 Problem Addressed  
-Local civic issues often go unnoticed or unresolved due to:  
-- Lack of structured, user-friendly reporting systems  
-- No transparent status tracking  
-- Difficulty in community prioritization  
+[![React](https://img.shields.io/badge/React-18-61DAFB?logo=react&logoColor=white)](https://reactjs.org)
+[![Node.js](https://img.shields.io/badge/Node.js-Express-339933?logo=node.js&logoColor=white)](https://nodejs.org)
+[![PostgreSQL](https://img.shields.io/badge/PostgreSQL-Database-336791?logo=postgresql&logoColor=white)](https://postgresql.org)
+[![Gemini AI](https://img.shields.io/badge/Gemini-AI%20Triage-4285F4?logo=google&logoColor=white)](https://ai.google.dev)
+[![Leaflet](https://img.shields.io/badge/Leaflet-Maps-199900?logo=leaflet&logoColor=white)](https://leafletjs.com)
 
-## ✨ Features  
+</div>
 
-![Image](https://github.com/user-attachments/assets/b7f86a3e-3f51-4098-a5e7-eb14b134b111)
-*Caption: Step-by-step issue reporting process*
+---
 
-### 🧍 Citizens  
-- 📍 **Report Issues**: Submit problems with description, live location (via map), and image  
-- 🔁 **Track Status**: View transitions from *Open → In Progress → Resolved*  
-- 👍 **Upvote Issues**: Support others' reports to highlight common concerns  
+## 📋 Table of Contents
 
-### 🧑‍💼 Admins (City Workers)  
-- 📊 **Dashboard**: View, filter, and manage all reported issues  
-- 🔧 **Status Management**: Update progress and mark resolutions  
-- 🔒 **Role-Based Access**: Secure login for Citizens and Admins  
+- [Overview](#overview)
+- [Feature Breakdown](#feature-breakdown)
+- [Tech Stack](#tech-stack)
+- [Project Structure](#project-structure)
+- [Getting Started](#getting-started)
+- [Environment Variables](#environment-variables)
+- [API Reference](#api-reference)
 
-### 📘 Civic Education & Rights  
+---
 
-CivicLens now includes a fully frontend civic learning module to educate users—especially students and first-time voters—about their rights and responsibilities.
+## Overview
 
-**Route**: `/civic-education`  
-**File**: `src/Pages/CivicEducation.jsx`
+CivicLens is a full-stack civic issue reporting application that allows citizens to submit real-world hazard reports — potholes, broken streetlights, sanitation issues, electrical faults — with rich media evidence. Each report is triaged by **Gemini 1.5 Flash AI** which validates the media, classifies the department, computes a blended severity score, and optionally dispatches verified reports to Twitter/X for public accountability.
 
-#### ✨ Highlights  
-- 🧠 Interactive Quiz System with progress tracking and localStorage-based scores  
-- 🏆 Gamified XP system, achievements, and level-ups  
-- 🗂️ Tabbed layout for Overview, Learn, Quiz, and Resources  
-- 🔖 Bookmark favorite sections and save them locally  
-- 📊 Reading Progress Bar and Civic Journey visualization  
-- 💡 Animated “Did You Know?” facts carousel  
-- 📥 Downloadable PDFs and curated civic resources  
-- 🎉 Celebration animations on milestone completions  
+---
 
-### 🧭 Civic Simulator
+## Feature Breakdown
 
-CivicLens now includes a standalone interactive simulator that allows users to step into civic leadership roles. Through animated dilemmas and slider-based decisions, users make trade-offs and explore the consequences of their choices—all within a frontend-only experience.
+### 🧑‍💻 User Dashboard (`/user/dashboard`)
 
-**Route**: `/civic-simulator`  
-**File**: `src/Pages/CivicSimulator.jsx`
+The primary citizen-facing interface with 4 tabs:
 
-#### ✨ Highlights  
-- 🎮 **Scenario Cards** – Solve dilemmas like budget allocation or policy conflicts using sliders and toggles  
-- 🧠 **Outcome Feedback** – Dynamic responses based on user choices (public satisfaction, resource balance)  
-- 📊 **Civic Style Profiling** – Discover civic personas like “Planner” or “Advocate” based on decisions  
-- 🔁 **Replayable Challenges** – Rerun scenarios to improve your score and try alternate outcomes  
-- 🏅 **XP & Badges** – Earn experience points and unlock achievement badges locally  
-- 💡 **Frontend-Only Logic** – Built entirely in React with `localStorage` persistence for decision history and XP tracking
+#### Dashboard Tab
+- Live feed of all submitted civic reports fetched from PostgreSQL
+- Issue cards showing: status badge, date, title, description preview, AI category tag, and attached image
+- Real-time statistics bar: **Total Reported**, **Pending Actions**, **Resolved Issues**
+- Notifications dropdown showing system activity
 
-##📂 Project Structure
+#### Report Issue Tab — 4-Step Enhanced Form
+Powered by **Vibe_codeing** integration:
+
+| Step | Component | Description |
+|------|-----------|-------------|
+| 1 | **MediaCapture** | HTML5 camera capture (live preview → snapshot) + audio voice note recorder (WebM) |
+| 2 | **FileUpload** | Drag-and-drop image upload fallback with visual preview |
+| 3 | **SeveritySlider** | Citizen severity self-rating (1–5) with color-coded labels |
+| 4 | **LocationPicker** | GPS geolocation capture with interactive Leaflet.js map and coordinate display |
+
+Form fields: Issue title, description, phone, email, email notification opt-in
+
+#### Profile Tab
+- Displays Clerk user profile (name, email) fetched from the auth provider
+
+#### Settings Tab
+- Dark mode toggle (persisted via system preference)
+
+---
+
+### 🤖 AI Triage Pipeline (`POST /api/issues`)
+
+Every new report passes through a **3-stage backend pipeline**:
+
+1. **Media Upload** — `multer.memoryStorage()` accepts `file` (image) + `audio` (voice note) as in-memory buffers
+2. **Gemini 1.5 Flash AI Triage** — Multimodal analysis of text + image + audio:
+   - Spam / toxic / gibberish detection → auto-reject
+   - Hazard media validation (rejects selfies, irrelevant images)
+   - Department classification: `road_infrastructure`, `sanitation_and_waste`, `water_and_sewage`, `electrical_and_lighting`, `other`
+   - AI Severity Score (1–5) + **Blended Severity** = `(AI × 0.6) + (Citizen × 0.4)`
+   - AI-generated incident summary
+3. **Cloudinary Upload** — Buffer streamed directly to Cloudinary via `upload_stream` (no disk writes)
+4. **PostgreSQL Insert** — Full triage metadata, location, GPS coordinates stored as JSONB
+
+#### AI Rejection Logic
+- Content flagged as spam/toxic → `400` with reasoning
+- Image does not depict a valid civic hazard → `400` with rejection reason
+- Graceful fallback if `GEMINI_API_KEY` is missing (simulated response)
+
+---
+
+### 🐦 Twitter / X Dispatch (Optional)
+- After successful DB insert, posts a formatted tweet with the attached image
+- Controlled by `ENABLE_TWITTER_DISPATCH=true` environment variable
+- Tweet includes: category, blended severity score, AI summary, `#CivicLens` hashtags
+- Fully optional — disabled by default, safe to run without Twitter credentials
+
+---
+
+### 🛡️ Admin Dashboard (`/admin/dashboard`)
+- Separate admin panel with full issue management
+- Status management: **Pending → In Progress → Resolved / Rejected**
+- Priority and category display
+- One-click status update via `PATCH /api/issues/:id/status`
+- Dark mode support
+
+---
+
+### 🔐 Authentication (Clerk)
+- Email OTP login via Clerk (`useSignIn`, `email_code` strategy)
+- Google OAuth and GitHub OAuth social login
+- Profile setup flow (`ProfileSetup.jsx`) with Clerk user sync
+- JWT-based session management with `verifyToken` middleware for protected routes
+- Clerk `PrivateRoute` component for frontend route guarding
+
+---
+
+### 🛡️ Backend Security Stack
+| Layer | Implementation |
+|-------|---------------|
+| **CORS** | Whitelisted origins (localhost + Vercel) with credentials |
+| **Helmet** | HTTP security headers |
+| **CSRF Protection** | `csurf` cookie-based tokens via `csrfProtection` middleware |
+| **XSS Sanitization** | Global `xssSanitizer` middleware on all incoming request bodies |
+| **Rate Limiting** | `express-rate-limit`: 100 requests / 15 minutes per IP |
+| **Input Validation** | `express-validator` + `zod` schemas |
+| **Password Hashing** | `bcrypt` / `bcryptjs` |
+| **JWT Auth** | `jsonwebtoken` with `verifyToken` + `isAdmin` middleware |
+
+---
+
+### ⚡ Performance & Scalability
+- **Node.js Cluster Mode** — spawns one worker per CPU core; dead workers are automatically restarted
+- **Memory-based file handling** — `multer.memoryStorage()` eliminates disk I/O bottleneck
+- **Cloudinary stream upload** — buffers piped directly without temp files
+
+---
+
+### 📊 Swagger API Documentation
+- Auto-generated OpenAPI 3.0 docs via `swagger-jsdoc`
+- Interactive UI at `/api-docs` (Swagger UI Express)
+
+---
+
+### 📧 Email Notifications
+- `nodemailer` integration for automated emails
+- Triggered on: issue submission confirmation, status update changes
+- Opt-in per-report via `notifyByEmail` checkbox
+
+---
+
+### 🗺️ Maps & Location
+- **Leaflet.js** + **React-Leaflet** for interactive map display
+- Imperative `getCoordinates()` ref API for async GPS resolution before form submission
+- GPS coordinates stored in `gemini_triage_metadata` JSONB alongside location text
+
+---
+
+### 📱 Additional UI Components
+| Component | Purpose |
+|-----------|---------|
+| `ScenarioCard.jsx` | Civic scenario simulation cards |
+| `SimulatorResult.jsx` | Simulation outcome display with PDF export (`jsPDF`) |
+| `DownloadPageQRCode.jsx` | QR code download page for mobile app |
+| `MinimalBG.jsx` | Animated minimal background |
+| `ProfileCompletionBanner.jsx` | Banner prompting users to complete their profile |
+| `Error404.jsx` | Custom 404 page |
+| `ServerError.jsx` | Custom 500 page |
+| `ScrollToTop.jsx` | Floating scroll-to-top button |
+| `DarkModeToggle.jsx` | Persistent dark mode toggle |
+
+---
+
+### 🧪 Testing
+- **Vitest** — frontend unit testing
+- **Cypress** — end-to-end testing (`cypress:open`, `cypress:run`)
+- **Jest + Supertest** — backend API integration tests
+- **React Testing Library** — component testing
+
+---
+
+## Tech Stack
+
+### Frontend
+| Technology | Version | Use |
+|-----------|---------|-----|
+| React | 18 | UI framework |
+| React Router DOM | 7 | Client-side routing |
+| Tailwind CSS | 3 | Utility-first styling |
+| Framer Motion | 12 | Page transitions & animations |
+| Leaflet / React-Leaflet | 1.9 / 4.2 | Interactive maps |
+| Clerk | 5 | Authentication & user management |
+| Axios | 1.11 | HTTP client |
+| Recharts | 3 | Data visualization |
+| jsPDF | 3 | PDF report export |
+| Lucide React | 0.5 | Icon library |
+| react-hot-toast | 2.5 | Toast notifications |
+| Three.js | 0.177 | 3D effects |
+| AOS | 2.3 | Scroll animations |
+
+### Backend
+| Technology | Version | Use |
+|-----------|---------|-----|
+| Node.js + Express | 5.1 | API server |
+| PostgreSQL + pg | 8.16 | Primary database |
+| Gemini 1.5 Flash | @google/generative-ai | AI triage & hazard validation |
+| Cloudinary | 2.7 | Image CDN & storage |
+| Multer | 2.0 | Multipart file handling |
+| Twitter API v2 | 1.29 | Social media dispatch |
+| Nodemailer | 7 | Email notifications |
+| JWT | 9 | Token-based auth |
+| Helmet | 8 | HTTP security headers |
+| csurf | 1.11 | CSRF protection |
+| express-rate-limit | 7.5 | Rate limiting |
+| Swagger UI Express | 5 | API documentation |
+| Nodemon | 3.1 | Dev hot-reload |
+
+---
+
+## Project Structure
 
 ```
 CivicLens/
-├── .github/              # GitHub Actions workflows and issue/PR templates
-├── backend/              # The entire Node.js/Express.js backend API
-│   ├── config/           # Database (MongoDB), Swagger, and other configs
-│   ├── controllers/      # Business logic for API routes (e.g., auth, issues)
-│   ├── middlewares/      # Custom middleware (e.g., auth, error handling, file uploads)
-│   ├── models/           # Mongoose schemas for the database (e.g., User, Issue)
-│   ├── routes/           # API endpoint definitions (e.g., auth.js, profileRoutes.js)
-│   ├── __tests__/        # Backend tests (Jest)
-│   ├── utils/            # Utility functions (e.g., email, token, file upload)
-│   ├── .env.example      # Environment variable template for the backend
-│   └── server.js         # Main backend server entry point
+├── src/                          # React frontend
+│   ├── Pages/
+│   │   ├── UserDashboard.jsx     # Main citizen interface (4 tabs)
+│   │   ├── AdminDashboard.jsx    # Admin issue management panel
+│   │   └── Auth/
+│   │       ├── Login.jsx         # Clerk email OTP + OAuth login
+│   │       ├── Signup.jsx        # Clerk signup
+│   │       └── ProfileSetup.jsx  # Post-signup profile wizard
+│   ├── components/
+│   │   ├── report/
+│   │   │   ├── MediaCapture.jsx  # Camera + audio recorder
+│   │   │   ├── FileUpload.jsx    # Drag-and-drop image upload
+│   │   │   ├── SeveritySlider.jsx # Severity rating widget
+│   │   │   └── LocationPicker.jsx # GPS + Leaflet map
+│   │   ├── Navbar.jsx
+│   │   ├── Footer.jsx
+│   │   ├── PrivateRoute.jsx      # Clerk auth guard
+│   │   ├── DarkModeToggle.jsx
+│   │   ├── ScenarioCard.jsx
+│   │   ├── SimulatorResult.jsx
+│   │   └── ...
+│   ├── utils/
+│   │   └── csrfManager.js        # CSRF token fetch + inject helper
+│   └── App.jsx                   # Routes: /, /user/dashboard, /admin/dashboard
 │
-├── cypress/              # End-to-end (E2E) tests
+├── backend/                      # Express API server
+│   ├── server.js                 # Entry: cluster, middleware, routes
+│   ├── controllers/
+│   │   ├── issues.js             # Full issue CRUD + AI triage + Twitter dispatch
+│   │   ├── authController.js     # JWT login/register
+│   │   ├── profileControllers.js # User profile CRUD
+│   │   └── contributor.js        # GitHub contributors fetch + cache
+│   ├── routes/
+│   │   ├── issues.js             # POST / · PATCH /:id/status · GET · DELETE
+│   │   ├── auth.js               # POST /login · /register
+│   │   ├── profileRoutes.js      # GET/PATCH /profile
+│   │   └── contributions.js      # GET /contributors
+│   ├── middlewares/
+│   │   ├── multer.middleware.js  # Disk + memory upload handlers
+│   │   ├── csrfProtection.js     # CSRF cookie tokens
+│   │   ├── xssSanitizer.js       # Request body XSS scrubbing
+│   │   ├── validate.js           # verifyToken + isAdmin guards
+│   │   └── errorHandler.js       # Global Express error handler
+│   ├── utils/
+│   │   ├── cloudinary.js         # uploadOnCloudinary + uploadFromBuffer
+│   │   ├── sendEmail.js          # Nodemailer wrapper
+│   │   └── asyncHandler.js       # Async error wrapper
+│   ├── db/
+│   │   └── init.js               # PostgreSQL table creation + migrations
+│   └── config/
+│       ├── db.js                 # pg Pool connection
+│       └── swagger.js            # OpenAPI 3.0 spec config
 │
-├── public/               # Static assets for the frontend
-│   ├── gtfs/             # Static data files (CSV, JSON) for app features
-│   ├── index.html        # The main HTML template for the React app
-│   └── *.png, *.svg      # Public images, logos, and favicons
-│
-├── src/                  # The main React frontend application source code
-│   ├── Pages/            # All top-level page components (e.g., Home, About, ReportIssue)
-│   ├── components/       # Reusable UI components (e.g., Navbar, Footer, Chatbot)
-│   ├── assets/           # Images and logos imported into React components
-│   ├── hooks/            # Custom React hooks (e.g., useProfileStatus)
-│   ├── utils/            # Frontend utility functions
-│   ├── App.jsx           # Main React app component (routing)
-│   └── index.jsx         # React app entry point
-│
-├── .gitignore            # Files and folders to be ignored by Git
-├── LICENSE               # Project's open-source license
-├── README.md             # This file
-├── package.json          # Frontend dependencies and scripts (React)
-└── tailwind.config.js    # Tailwind CSS configuration
+├── public/                       # Static assets
+└── Vibe_codeing/                 # Original Vibe integration source (reference)
 ```
-
-## 🛠️ Tech Stack  
-### Frontend  
-- React.js  
-- Tailwind CSS – Modern responsive UI  
-- Leaflet.js – Interactive maps for location tagging  
-
-### Backend  
-- Node.js + Express.js  
-- PostgreSQL – Relational DB for reports and user data  
-- JWT Authentication – Secure role-based access
-- Multer – File upload handling
-- Swagger – API documentation
-- Helmet.js – Security middleware
-- Express Rate Limit – API protection
-
-### Integrations  
-- Cloudinary – Image uploads and hosting  
-- JWT Authentication – Secure role-based access
-
-## 🔧 Backend API Features
-
-### 🔐 Authentication System
-- **JWT-based authentication** with role management
-- **Admin/User role separation** for different access levels
-- **Secure password hashing** using bcrypt
-- **Token expiration** and refresh handling
-
-### 📡 RESTful API Endpoints
-- **GET /api/issues** - Retrieve all civic issues
-- **POST /api/issues** - Create new issue with file upload
-- **PATCH /api/issues/:id/status** - Update issue status (Admin only)
-- **POST /api/auth/signup** - User registration
-- **POST /api/auth/login** - User authentication
-
-### 🛡️ Security Features
-- **Rate limiting** (100 requests per 15 minutes)
-- **Input validation** using express-validator
-- **XSS protection** and security headers
-- **CORS configuration** for frontend integration
-- **File upload security** with type validation
-
-### 📊 API Documentation
-- **Interactive Swagger UI** at `/api-docs`
-- **Complete endpoint documentation** with examples
-- **Schema definitions** for request/response objects
-- **Authentication testing** directly in browser
-
-### 🗄️ Database Integration
-- **PostgreSQL** for reliable data storage
-- **Optimized queries** with proper indexing
-- **User management** with secure credential storage
-- **Issue tracking** with status management
-
-### 📁 File Management
-- **Image upload** support for issue reporting
-- **File validation** and security checks
-- **Organized storage** in uploads directory
-- **Efficient file handling** with Multer middleware  
-
-
-## 🌗 Dark Mode Toggle  
-**Implementation**:  
-- `darkMode: 'class'` in `tailwind.config.js`  
-- User preference saved via `localStorage`  
-- Toggle switch: `src/ThemeToggle.jsx` (used in `Home.jsx`)  
-
-**How to Use**:  
-1. Locate the toggle button (🌙/☀️) in the header  
-2. Click to switch between:  
-   - **Light Mode**: White/light gray backgrounds (`bg-slate-50`) with dark text (`text-gray-900`)  
-   - **Dark Mode**: Dark gray backgrounds (`dark:bg-gray-800`) with light text (`dark:text-gray-100`)  
-
-## 🚀 Getting Started  
-
-![Image](https://github.com/user-attachments/assets/2cd2d4e6-f9b4-4322-aad2-5475277ce2ff)
-*Caption: Admin dashboard with issue management tools*
-
-### Prerequisites  
-- Node.js 16+  
-- npm 8+  
-- PostgreSQL 14+  
-- Cloudinary account (for image uploads)
-
-## 📡 API Usage Examples
-
-### Authentication
-```bash
-# Register new user
-curl -X POST http://localhost:5000/api/auth/signup \
-  -H "Content-Type: application/json" \
-  -d '{"username":"john_doe","email":"john@example.com","password":"password123"}'
-
-# Login user
-curl -X POST http://localhost:5000/api/auth/login \
-  -H "Content-Type: application/json" \
-  -d '{"email":"john@example.com","password":"password123"}'
-```
-
-### Issue Management
-```bash
-# Get all issues
-curl -X GET http://localhost:5000/api/issues
-```
-# Create new issue with image
-curl -X POST http://localhost:5000/api/issues \
-  -H "Authorization: Bearer YOUR_JWT_TOKEN" \
-  -F "title=Pothole on Main Street" \
-  -F "description=Large pothole causing traffic issues" \
-  -F "location=Main Street & 5th Ave" \
-  -F "category=road" \
-  -F "file=@/path/to/image.jpg"
-
-# Update issue status (Admin only)
-curl -X PATCH http://localhost:5000/api/issues/1/status \
-  -H "Authorization: Bearer ADMIN_JWT_TOKEN" \
-  -H "Content-Type: application/json" \
-  -d '{"status":"in-progress"}'
-
-
-### API Documentation
-- **Swagger UI**: `http://localhost:5000/api-docs`
-- **Interactive testing** of all endpoints
-- **Complete schema documentation**
-- **Authentication examples**  
-
-
-
-
-### Testing
-*   **Backend Testing:** Jest, Supertest, MongoDB Memory Server
-*   **Frontend Unit/Component Testing:** Vitest, React Testing Library
-*   **Frontend E2E Testing:** Cypress
 
 ---
 
+## Getting Started
 
-## ✅ Running Tests
+### Prerequisites
+- Node.js ≥ 18
+- PostgreSQL ≥ 14
+- A Cloudinary account (free tier works)
+- A Gemini API key (free at [ai.google.dev](https://ai.google.dev))
 
-We have a comprehensive testing suite to ensure code quality and stability.
-
-### Backend Tests (Jest & Supertest)
-
-These tests cover the API endpoints. They run against an in-memory MongoDB database to ensure a clean, isolated environment for each test run, preventing any impact on your development database.
-
-To run all backend tests, navigate to the `/backend` directory and run:
-```sh
-npm test
-```
-
-### Frontend Unit & Component Tests (Vitest)
-
-These tests verify that individual React components render and behave correctly in isolation. We use Vitest and React Testing Library for this.
-
-To run all frontend unit tests, navigate to the `/frontend` directory and run:
-```sh
-npm test
-```
-
-### Frontend End-to-End (E2E) Tests (Cypress)
-
-E2E tests simulate real user workflows in a browser from start to finish. This helps catch bugs in critical user journeys like logging in, creating a post, or navigating the application.
-
-To open the Cypress Test Runner, navigate to the `/frontend` directory and run:
-```sh
-npm run cypress:open
-```
-### 📥 Installation  
-📦 1.**Clone the repository**:  
-   ```bash
-    git clone https://github.com/your-username/civiclens.git
-    cd civiclens
-```
-  
-📦 2. **Install Dependencies**
-
-Make sure you have **Node.js** and **npm** installed.  
-Then, install the project dependencies:
+### 1. Clone & Install
 
 ```bash
+git clone https://github.com/your-org/CivicLens.git
+cd CivicLens
 
+# Frontend
 npm install
 
+# Backend
+cd backend
+npm install
 ```
 
+### 2. Configure Environment
 
-
-### 🌱 3. **Create a New Branch**
-Use a meaningful branch name:
 ```bash
-
-git checkout -b your-feature-name
-
+# Copy and fill in the template
+cp backend/.env.example backend/.env
 ```
 
-Example:
+See [Environment Variables](#environment-variables) below.
+
+### 3. Run
+
 ```bash
+# Terminal 1 – Frontend (port 3000)
+npm start
 
-git checkout -b improve-readme
-
+# Terminal 2 – Backend (port 5000)
+cd backend
+npm run dev
 ```
 
+Navigate to **http://localhost:3000**
 
- 🛠️ 4. **Make Your Changes**
-- Improve the code, fix bugs, or update docs.
-- If you're running the project:
-  ```bash
+---
 
-  npm start
+## Environment Variables
 
-  ```
+Create `backend/.env` from the example:
 
+```env
+# Database
+DATABASE_URL=postgresql://user:password@localhost:5432/civiclens
 
+# Auth
+JWT_SECRET=your_jwt_secret_here
 
- ✅ 5. **Stage and Commit**
-```bash
+# Cloudinary (image storage)
+CLOUDINARY_CLOUD_NAME=your_cloud_name
+CLOUDINARY_API_KEY=your_api_key
+CLOUDINARY_API_SECRET=your_api_secret
 
-git add .
-git commit -m "feat: your clear and concise commit message"
+# Gemini AI (hazard triage)
+GEMINI_API_KEY=your_gemini_api_key
 
+# Twitter/X Dispatch (optional — set to true to enable)
+ENABLE_TWITTER_DISPATCH=false
+TWITTER_API_KEY=
+TWITTER_API_SECRET=
+TWITTER_ACCESS_TOKEN=
+TWITTER_ACCESS_SECRET=
 ```
 
-🚀 6. **Push Your Branch**
-```bash
+> **Note:** The app works without `GEMINI_API_KEY` (simulated triage) and without Twitter credentials (`ENABLE_TWITTER_DISPATCH=false`).
 
-git push origin your-feature-name
+---
 
+## API Reference
+
+Interactive docs available at **http://localhost:5000/api-docs**
+
+| Method | Endpoint | Auth | Description |
+|--------|----------|------|-------------|
+| `GET` | `/api/issues` | None | List all issues |
+| `POST` | `/api/issues` | None | Submit new report (multipart: `file`, `audio`, `severity`, `latitude`, `longitude`) |
+| `PATCH` | `/api/issues/:id/status` | Admin JWT | Update issue status |
+| `GET` | `/api/issues/:id` | None | Get single issue |
+| `DELETE` | `/api/issues/:id` | Admin JWT | Delete issue |
+| `POST` | `/api/auth/login` | None | JWT login |
+| `POST` | `/api/auth/register` | None | Register user |
+| `GET` | `/api/profile` | JWT | Get user profile |
+| `PATCH` | `/api/profile` | JWT | Update profile |
+| `GET` | `/api/contributors` | None | GitHub contributors (cached 1hr) |
+| `GET` | `/api/csrf-token` | None | Fetch CSRF token |
+| `GET` | `/api-docs` | None | Swagger UI |
+
+---
+
+## Database Schema
+
+```sql
+-- Issues table (key columns)
+CREATE TABLE issues (
+  id                    SERIAL PRIMARY KEY,
+  title                 VARCHAR(255) NOT NULL,
+  description           TEXT NOT NULL,
+  location              VARCHAR(255),         -- Human-readable location string
+  category              VARCHAR(50),          -- AI-classified department
+  status                VARCHAR(20) DEFAULT 'Pending',
+  image_url             VARCHAR(500),         -- Cloudinary CDN URL
+  phone                 VARCHAR(20),
+  email                 VARCHAR(100),
+  notify_by_email       BOOLEAN DEFAULT FALSE,
+  severity              INTEGER DEFAULT 1,    -- Blended AI+Citizen severity (1-5)
+  summary               TEXT,                 -- AI-generated incident summary
+  gemini_triage_metadata JSONB,              -- Full AI output + GPS coords + audio flag
+  created_at            TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
 ```
 
 ---
 
-🔁 7. **Create a Pull Request**
-- Go to your forked repo on GitHub
-- Click **“Compare & pull request”**
-- Add a helpful description of what you changed and why
+<div align="center">
 
----
+Built with ❤️ for civic transparency and community accountability.
 
+**[Report an Issue](https://github.com/your-org/CivicLens/issues)** · **[Contribute](contributing.md)** · **[Security](Security.md)**
 
-
-## 📌 Roadmap / Future Enhancements  
-
-- 🔔 Push notifications for issue updates  
-- 📈 Analytics for civic issue trends  
-- 🌐 Multilingual support  
-- 📱 Mobile app (React Native) 
-
---- 
-
-## 🤝 Contributing
-Pull requests are welcome! For major changes, please open an issue first to discuss your ideas.
-
---- 
-
-## 📄 License
-MIT License. See LICENSE file for more details.
-
-<p align="center">
-  <a href="#top" style="font-size: 18px; padding: 8px 16px; display: inline-block; border: 1px solid #ccc; border-radius: 6px; text-decoration: none;">
-    ⬆️ Back to Top
-  </a>
-</p>
-
+</div>

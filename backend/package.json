@@ -28,8 +28,10 @@
     "multer": "^2.0.2",
     "nodemailer": "^7.0.3",
     "pg": "^8.16.0",
+    "streamifier": "^0.1.1",
     "swagger-jsdoc": "^6.2.8",
     "swagger-ui-express": "^5.0.0",
+    "twitter-api-v2": "^1.29.0",
     "xss": "^1.0.15",
     "zod": "^3.25.67"
   },
