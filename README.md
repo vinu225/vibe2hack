@@ -1,15 +1,11 @@
-# 🚧 Civix – Local Civic Issue Reporting App  
+# 🚧 CivicLens – Local Civic Issue Reporting App  
 
 **Domain**: Governance / Public Welfare  
 **Tagline**: Empowering citizens, enabling better governance.  
 
-![Issues](https://img.shields.io/github/issues/Harshs16/civix)
-![Forks](https://img.shields.io/github/forks/Harshs16/civix)
-![Stars](https://img.shields.io/github/stars/Harshs16/civix)
-
 ## 🧠 Overview
   
-**Civix** is a full-stack web application designed to streamline the process of reporting, tracking, and resolving local civic issues such as potholes, broken streetlights, and uncollected garbage. It provides a bridge between citizens and municipal authorities, bringing accountability and transparency to local issue resolution. 
+**CivicLens** is a full-stack web application designed to streamline the process of reporting, tracking, and resolving local civic issues such as potholes, broken streetlights, and uncollected garbage. It provides a bridge between citizens and municipal authorities, bringing accountability and transparency to local issue resolution. 
 
 ![Image](https://github.com/user-attachments/assets/a5c04052-c62e-4885-ad14-9084a63272f2)
 *Caption: Citizen view showing issue reporting interface*
@@ -37,7 +33,7 @@ Local civic issues often go unnoticed or unresolved due to:
 
 ### 📘 Civic Education & Rights  
 
-Civix now includes a fully frontend civic learning module to educate users—especially students and first-time voters—about their rights and responsibilities.
+CivicLens now includes a fully frontend civic learning module to educate users—especially students and first-time voters—about their rights and responsibilities.
 
 **Route**: `/civic-education`  
 **File**: `src/Pages/CivicEducation.jsx`
@@ -54,7 +50,7 @@ Civix now includes a fully frontend civic learning module to educate users—esp
 
 ### 🧭 Civic Simulator
 
-Civix now includes a standalone interactive simulator that allows users to step into civic leadership roles. Through animated dilemmas and slider-based decisions, users make trade-offs and explore the consequences of their choices—all within a frontend-only experience.
+CivicLens now includes a standalone interactive simulator that allows users to step into civic leadership roles. Through animated dilemmas and slider-based decisions, users make trade-offs and explore the consequences of their choices—all within a frontend-only experience.
 
 **Route**: `/civic-simulator`  
 **File**: `src/Pages/CivicSimulator.jsx`
@@ -70,7 +66,7 @@ Civix now includes a standalone interactive simulator that allows users to step 
 ##📂 Project Structure
 
 ```
-Civix/
+CivicLens/
 ├── .github/              # GitHub Actions workflows and issue/PR templates
 ├── backend/              # The entire Node.js/Express.js backend API
 │   ├── config/           # Database (MongoDB), Swagger, and other configs
@@ -275,8 +271,8 @@ npm run cypress:open
 ### 📥 Installation  
 📦 1.**Clone the repository**:  
    ```bash
-   git clone https://github.com/Harshs16/civix.git
-   cd Civix
+    git clone https://github.com/your-username/civiclens.git
+    cd civiclens
 ```
   
 📦 2. **Install Dependencies**
@@ -356,14 +352,6 @@ git push origin your-feature-name
 
 ## 🤝 Contributing
 Pull requests are welcome! For major changes, please open an issue first to discuss your ideas.
-
---- 
-
-## 🌟 Our Awesome Contributors
-
-<a href="https://github.com/Harshs16/civix/graphs/contributors">
-  <img src="https://contrib.rocks/image?repo=Harshs16/civix" />
-</a>
 
 --- 
 

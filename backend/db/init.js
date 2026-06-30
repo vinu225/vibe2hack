@@ -35,11 +35,23 @@ const initDb = async () => {
         phone VARCHAR(20),
         email VARCHAR(100),
         notify_by_email BOOLEAN DEFAULT FALSE,
+        severity INTEGER DEFAULT 1,
+        summary TEXT,
+        gemini_triage_metadata JSONB,
         created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
         updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
       );
     `);
     console.log("PostgreSQL 'issues' table checked/created successfully.");
+
+    // Apply migrations if table already exists
+    await pool.query(`
+      ALTER TABLE issues ADD COLUMN IF NOT EXISTS severity INTEGER DEFAULT 1;
+      ALTER TABLE issues ADD COLUMN IF NOT EXISTS summary TEXT;
+      ALTER TABLE issues ADD COLUMN IF NOT EXISTS gemini_triage_metadata JSONB;
+    `);
+    console.log("PostgreSQL 'issues' table migrations applied (severity, summary, gemini_triage_metadata).");
+
   } catch (err) {
     console.error("Error creating database tables:", err);
   }

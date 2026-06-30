@@ -1,212 +1,84 @@
-import React from "react";
-import { useState, useRef, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
+import { useUser } from "@clerk/clerk-react";
 import { 
+  LayoutDashboard, 
   FileText, 
-  List, 
-  User, 
-  Headphones, 
-  BarChart3, 
-  BookOpen,
-  Bell,
-  X,
-  MessageCircle,
-  MapPin,
-  Search,
+  User as UserIcon, 
+  Settings as SettingsIcon,
+  Bell, 
+  Clock, 
+  CheckCircle2, 
+  AlertCircle, 
+  Plus, 
+  Upload,
   Calendar,
-  Bus,
-  ChartColumn,
-  Vote,
-  Building2,
-  Car,
-  Zap,
-  HandCoins,
-  ReceiptIndianRupee,
-  TrainFront,
-  School,
-  Plane
+  Phone,
+  Mail,
+  UserCheck
 } from "lucide-react";
-
+import toast from "react-hot-toast";
+import csrfManager from "../utils/csrfManager";
+import Switch from '../DarkModeToggle';
 
 const UserDashboard = () => {
-  const [showNotifications, setShowNotifications] = useState(false);
-  const [notifications, setNotifications] = useState([
-    { id: 1, title: "Complaint Update", message: "Your complaint #12345 has been reviewed", time: "2 hours ago", unread: true },
-    { id: 2, title: "Community Vote", message: "New voting topic: Street Light Installation", time: "1 day ago", unread: true },
-    { id: 3, title: "Profile Update", message: "Your profile information was successfully updated", time: "3 days ago", unread: false }
-  ]);
-  const [searchTerm, setSearchTerm] = useState("");
-
-
-  const dashboardItems = [
-    {
-      title: "File a Complaint",
-      description: "Submit a new issue with full details.",
-      onClick: () => navigate("/report-issue"),
-      icon: FileText,
-      gradient: "from-green-500 to-green-600",
-      shadowColor: "shadow-green-500/20"
-    },
-    {
-      title: "My Complaints",
-      description: "Track all complaints you've raised.",
-      onClick: () => navigate("/complaints"),
-      icon: List,
-      gradient: "from-emerald-500 to-emerald-600",
-      shadowColor: "shadow-emerald-500/20"
-    },
-    {
-      title: "Profile",
-      description: "View or edit your profile details.",
-      onClick: () => navigate("/profile"),
-      icon: User,
-      gradient: "from-teal-500 to-teal-600",
-      shadowColor: "shadow-teal-500/20"
-    },
-    {
-      title: "Support",
-      description: "Need help? Contact our support.",
-      onClick: () => navigate("/contact"),
-      icon: Headphones,
-      gradient: "from-green-600 to-emerald-700",
-      shadowColor: "shadow-green-600/20"
-    },
-    {
-      title: "Community Voting",
-      description: "Interact with the community by casting your vote on trending topics, events, and decisions that matter.",
-      onClick: () => navigate("/community-voting"),
-      icon: BarChart3,
-      gradient: "from-emerald-600 to-teal-700",
-      shadowColor: "shadow-emerald-600/20"
-    },
-    {
-      title: "Resources",
-      description: "Read FAQs, citizen rights, and more.",
-      onClick: () => navigate("/resources"),
-      icon: BookOpen,
-      gradient: "from-teal-600 to-green-700",
-      shadowColor: "shadow-teal-600/20"
-    },
-    {
-      title: "Chat Room",
-      description: "Join the community chat and engage in real-time discussions.",
-      onClick: () => navigate("/chatroom"),
-      icon: MessageCircle,
-      gradient: "from-green-700 to-teal-700",
-      shadowColor: "shadow-green-700/20"
-    },
-    {
-      title: "Nearby Services",
-      description: "Find hospitals, police stations, and fire stations close to you.",
-      onClick: () => navigate("/nearby-services"),
-      icon: MapPin,
-      gradient: "from-green-500 to-green-800",
-      shadowColor: "shadow-green-500/20"
-    },
-    {
-      title: "Lost & Found",
-      description: "Bringing lost items back to their owners.",
-      onClick: () => navigate("/lost-found"),
-      icon: Search,
-      gradient: "from-green-500 to-green-600",
-      shadowColor: "shadow-green-500/20"
-    },
-    {
-      title: "Community Holidays",
-      description: "Look for the Community Holidays approaching soon to you",
-      onClick: () => navigate("/community-holidays"),
-      icon: Calendar,
-      gradient: "from-emerald-600 to-teal-700",
-      shadowColor: "shadow-emerald-600/20"
-    },
-    {
-      title: "Public Transport",
-      description: "Powered by Delhi Transport Corporation the real-time transit information",
-      onClick: () => navigate("/transport"),
-      icon: Bus,
-      gradient: "from-teal-500 to-teal-600",
-      shadowColor: "shadow-teal-500/20"
-    },
-    {
-      title: "Civic Statistics",
-      description: "Comprehensive Population & Water Resources Analytics.",
-      onClick: () => navigate("/civic-stats"),
-      icon: ChartColumn,
-      gradient: "from-teal-600 to-green-700",
-      shadowColor: "shadow-teal-600/20"
-    },
-    {
-      title: "Election & Governance Info",
-      description: "Comprehensive Electoral Information & Voter Analytics.",
-      onClick: () => navigate("/elections-info"),
-      icon: Vote,
-      gradient: "from-teal-500 to-teal-600",
-      shadowColor: "shadow-teal-500/20"
-    },
-    {
-      title: "Government Schemes",
-      description: "Comprehensive Government Schemes & Financial Analytics",
-      onClick: () => navigate("/govt-schemes"),
-      icon: Building2,
-      gradient: "from-green-600 to-emerald-700",
-      shadowColor: "shadow-green-600/20"
-    },
-    {
-      title: "Traffic Fines & Vehicle Info",
-      description: "Quick access to essential vehicle and transport services",
-      onClick: () => navigate("/vehical"),
-      icon: Car,
-      gradient: "from-emerald-600 to-teal-700",
-      shadowColor: "shadow-emerald-600/20"
-    },
-    {
-      title: "Water & Electricity Schedule",
-      description: "Real-time updates regarding water supply schedules, power outage notifications, and restoration timelines",
-      onClick: () => navigate("/electricity"),
-      icon: Zap,
-      gradient: "from-teal-500 to-teal-600",
-      shadowColor: "shadow-teal-500/20"
-    },
-    {
-      title: "SDRF Allocation and NFSA Beneficiary",
-      description: "State Disaster Response Fund (SDRF) Allocation & Release Module and National Food Security Act (NFSA) Beneficiary Coverage.",
-      onClick: () => navigate("/sdrf"),
-      icon: HandCoins,
-      gradient: "from-green-500 to-green-800",
-      shadowColor: "shadow-green-500/20"
-    },
-    {
-      title: "Budget Estimates",
-      description: "Analytics framework for rendering and evaluating Budget Estimates",
-      onClick: () => navigate("/budget"),
-      icon: ReceiptIndianRupee,
-      gradient: "from-green-500 to-green-600",
-      shadowColor: "shadow-green-500/20"
-    },
-    {
-      title: "Real-Time Train Schedule",
-      description: "Real-Time Train Schedule Rendering Subsystem (TSRS)",
-      onClick: () => navigate("/train"),
-      icon: TrainFront,
-      gradient: "from-green-500 to-green-600",
-      shadowColor: "shadow-green-500/20"
-    },
-    {
-      title: "Pan-India School Statistics",
-      description: "Architecture that seamlessly processes nationwide school data",
-      onClick: () => navigate("/school"),
-      icon: School,
-      gradient: "from-emerald-600 to-teal-700",
-      shadowColor: "shadow-emerald-600/20"
-    }
-  ];
-
-
-  const unreadCount = notifications.filter(n => n.unread).length;
+  const { user } = useUser();
   const navigate = useNavigate();
+
+  const [activeTab, setActiveTab] = useState("dashboard");
+  const [issues, setIssues] = useState([]);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState(null);
+
+  // Form State
+  const [formData, setFormData] = useState({
+    title: "",
+    description: "",
+    phone: "",
+    email: "citizen@civiclens.org",
+    notifyByEmail: false,
+    file: null
+  });
+  const [submitLoading, setSubmitLoading] = useState(false);
+
+  // Notifications dropdown
+  const [showNotifications, setShowNotifications] = useState(false);
   const dropdownRef = useRef(null);
 
+  // Pre-fill email from user profile if Clerk is active
+  useEffect(() => {
+    if (user?.primaryEmailAddress?.emailAddress) {
+      setFormData(prev => ({
+        ...prev,
+        email: user.primaryEmailAddress.emailAddress
+      }));
+    }
+  }, [user]);
 
+  // Fetch Issues
+  const fetchIssues = async () => {
+    setLoading(true);
+    try {
+      const response = await csrfManager.secureFetch("http://localhost:5000/api/issues");
+      if (!response.ok) {
+        throw new Error("Failed to fetch issues");
+      }
+      const data = await response.json();
+      setIssues(data);
+      setError(null);
+    } catch (err) {
+      console.error(err);
+      setError("Unable to connect to database server.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchIssues();
+  }, []);
+
+  // Notifications click outside
   useEffect(() => {
     function handleClickOutside(event) {
       if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
@@ -219,195 +91,471 @@ const UserDashboard = () => {
     };
   }, [dropdownRef]);
 
+  // Submit Issue
+  const handleFormSubmit = async (e) => {
+    e.preventDefault();
+    if (!formData.title || !formData.description || !formData.email) {
+      toast.error("Title, description, and email are required");
+      return;
+    }
 
-  const markAllAsRead = (e) => {
-    e.stopPropagation();
-    setNotifications(notifications.map(n => ({ ...n, unread: false })));
+    setSubmitLoading(true);
+    try {
+      const body = new FormData();
+      body.append("title", formData.title);
+      body.append("description", formData.description);
+      body.append("phone", formData.phone);
+      body.append("email", formData.email);
+      body.append("notifyByEmail", formData.notifyByEmail ? "true" : "false");
+      if (formData.file) {
+        body.append("file", formData.file);
+      }
+
+      const response = await csrfManager.secureFetch("http://localhost:5000/api/issues", {
+        method: "POST",
+        body
+      });
+
+      if (!response.ok) {
+        const errData = await response.json();
+        throw new Error(errData.error || "Failed to submit issue");
+      }
+
+      toast.success("🎉 Issue reported successfully!");
+      setFormData({
+        title: "",
+        description: "",
+        phone: "",
+        email: user?.primaryEmailAddress?.emailAddress || "citizen@civiclens.org",
+        notifyByEmail: false,
+        file: null
+      });
+      fetchIssues();
+      setActiveTab("dashboard");
+    } catch (err) {
+      console.error(err);
+      toast.error(err.message || "Failed to submit report.");
+    } finally {
+      setSubmitLoading(false);
+    }
   };
 
+  // Stats calculation
+  const totalReports = issues.length;
+  const pendingReports = issues.filter(i => i.status === "Pending" || !i.status).length;
+  const resolvedReports = issues.filter(i => i.status === "Resolved").length;
 
-  const markAsRead = (e, id) => {
-    e.stopPropagation();
-    setNotifications(notifications.map(n => 
-      n.id === id ? { ...n, unread: false } : n
-    ));
+  const statusColors = {
+    "Pending": "bg-amber-100 text-amber-800 border-amber-250 dark:bg-amber-900/30 dark:text-amber-300 dark:border-amber-700",
+    "In Progress": "bg-blue-100 text-blue-800 border-blue-250 dark:bg-blue-900/30 dark:text-blue-300 dark:border-blue-700",
+    "Resolved": "bg-emerald-100 text-emerald-800 border-emerald-250 dark:bg-emerald-900/30 dark:text-emerald-300 dark:border-emerald-700",
+    "Rejected": "bg-red-100 text-red-800 border-red-250 dark:bg-red-900/30 dark:text-red-300 dark:border-red-700"
   };
-
-
-  const removeNotification = (e, id) => {
-    e.stopPropagation();
-    setNotifications(notifications.filter(n => n.id !== id));
-  };
-
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-green-50 via-emerald-50 to-teal-50 dark:from-gray-900 dark:via-gray-900 dark:to-black">
-      <div className="absolute top-20 right-6 z-50">
-        <div className="relative" ref={dropdownRef}>
-          <button
-            onClick={() => setShowNotifications(!showNotifications)}
-            className="relative p-3 bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm rounded-2xl border border-white/20 dark:border-gray-700 shadow-lg hover:shadow-xl hover:shadow-green-500/20 transition-all duration-300 hover:scale-105 group"
-          >
-            <Bell className="w-6 h-6 text-gray-600 dark:text-gray-300 group-hover:text-green-600 dark:group-hover:text-green-400 transition-colors duration-300" />
-            {unreadCount > 0 && (
-              <span className="absolute -top-1 -right-1 bg-gradient-to-r from-red-500 to-red-600 text-white text-xs font-bold rounded-full w-5 h-5 flex items-center justify-center animate-pulse">
-                {unreadCount}
-              </span>
-            )}
-          </button>
+    <div className="min-h-screen bg-slate-50 dark:bg-slate-900 flex text-slate-900 dark:text-slate-100 w-full">
+      
+      {/* 1. Sidebar Navigation */}
+      <aside className="w-64 bg-white dark:bg-slate-950 border-r border-slate-200 dark:border-slate-800 flex flex-col justify-between py-6">
+        <div>
+          {/* Logo */}
+          <div className="px-6 flex items-center gap-3 mb-10">
+            <div className="w-8 h-8 bg-[#00C853] rounded-xl flex items-center justify-center font-bold text-white shadow-md shadow-emerald-500/20">
+              CL
+            </div>
+            <span className="text-xl font-bold bg-gradient-to-r from-emerald-600 to-teal-600 bg-clip-text text-transparent">
+              CivicLens
+            </span>
+          </div>
 
-
-          {showNotifications && (
-            <div 
-              className="absolute top-full right-0 mt-2 w-80 bg-white/95 dark:bg-gray-800/95 backdrop-blur-sm rounded-2xl border border-white/20 dark:border-gray-700 shadow-2xl shadow-green-500/10 overflow-hidden animate-in slide-in-from-top-2 duration-200"
+          {/* Navigation Links */}
+          <nav className="px-4 space-y-1.5">
+            <button
+              onClick={() => setActiveTab("dashboard")}
+              className={`w-full flex items-center gap-3 px-4 py-3 text-sm font-semibold rounded-xl transition duration-200 ${
+                activeTab === "dashboard"
+                  ? "bg-slate-100 dark:bg-slate-900 text-[#00C853]"
+                  : "text-slate-500 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-900 hover:text-slate-900 dark:hover:text-slate-100"
+              }`}
             >
-              <div className="p-4 border-b border-gray-200 dark:border-gray-700 flex justify-between items-center bg-gradient-to-r from-green-50 to-emerald-50 dark:from-gray-800 dark:to-gray-800">
-                <h3 className="text-lg font-semibold text-gray-800 dark:text-gray-100">Notifications</h3>
-                <button
-                  onClick={() => setShowNotifications(false)}
-                  className="p-1 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg transition-colors duration-200"
-                >
-                  <X className="w-4 h-4 text-gray-500 dark:text-gray-400" />
-                </button>
-              </div>
-              <div className="max-h-96 overflow-y-auto">
-                {notifications.length > 0 ? (
-                  notifications.map((notification, index) => (
-                    <div
-                      key={notification.id}
-                      className={`relative p-4 ${index !== notifications.length - 1 ? 'border-b border-gray-100 dark:border-gray-700' : ''} hover:bg-green-50/50 dark:hover:bg-gray-700/50 transition-colors duration-200 group ${
-                        notification.unread ? 'bg-green-50/30 dark:bg-green-900/10' : ''
-                      }`}
-                      onClick={(e) => markAsRead(e, notification.id)}
-                    >
-                      <button 
-                        onClick={(e) => removeNotification(e, notification.id)}
-                        className="absolute top-2 right-2 p-1 text-gray-400 dark:text-gray-500 hover:text-gray-600 dark:hover:text-gray-300 rounded-full opacity-0 group-hover:opacity-100 transition-opacity duration-200"
-                      >
-                        <X className="w-4 h-4" />
-                      </button>
-                      <div className="flex items-start space-x-3">
-                        {notification.unread && (
-                          <div className="w-2 h-2 bg-green-500 rounded-full mt-2 flex-shrink-0 animate-pulse"></div>
-                        )}
-                        <div className="flex-1">
-                          <h4 className="text-sm font-medium text-gray-800 dark:text-gray-100">
-                            {notification.title}
-                          </h4>
-                          <p className="text-sm text-gray-600 dark:text-gray-300 mt-1">
-                            {notification.message}
-                          </p>
-                          <p className="text-xs text-gray-500 dark:text-gray-400 mt-2">
-                            {notification.time}
-                          </p>
-                        </div>
-                      </div>
-                    </div>
-                  ))
-                ) : (
-                  <div className="p-8 text-center text-gray-500 dark:text-gray-400">
-                    <Bell className="w-12 h-12 mx-auto mb-3 opacity-50" />
-                    <p>No notifications yet</p>
-                  </div>
+              <LayoutDashboard className="w-4 h-4" />
+              <span>Dashboard</span>
+            </button>
+            <button
+              onClick={() => setActiveTab("issues")}
+              className={`w-full flex items-center gap-3 px-4 py-3 text-sm font-semibold rounded-xl transition duration-200 ${
+                activeTab === "issues"
+                  ? "bg-slate-100 dark:bg-slate-900 text-[#00C853]"
+                  : "text-slate-500 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-900 hover:text-slate-900 dark:hover:text-slate-100"
+              }`}
+            >
+              <FileText className="w-4 h-4" />
+              <span>Report Issue</span>
+            </button>
+            <button
+              onClick={() => setActiveTab("profile")}
+              className={`w-full flex items-center gap-3 px-4 py-3 text-sm font-semibold rounded-xl transition duration-200 ${
+                activeTab === "profile"
+                  ? "bg-slate-100 dark:bg-slate-900 text-[#00C853]"
+                  : "text-slate-500 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-900 hover:text-slate-900 dark:hover:text-slate-100"
+              }`}
+            >
+              <UserIcon className="w-4 h-4" />
+              <span>Profile</span>
+            </button>
+            <button
+              onClick={() => setActiveTab("settings")}
+              className={`w-full flex items-center gap-3 px-4 py-3 text-sm font-semibold rounded-xl transition duration-200 ${
+                activeTab === "settings"
+                  ? "bg-slate-100 dark:bg-slate-900 text-[#00C853]"
+                  : "text-slate-500 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-900 hover:text-slate-900 dark:hover:text-slate-100"
+              }`}
+            >
+              <SettingsIcon className="w-4 h-4" />
+              <span>Settings</span>
+            </button>
+          </nav>
+        </div>
+      </aside>
+
+      {/* 2. Main Content Panel */}
+      <div className="flex-1 flex flex-col min-h-screen">
+        
+        {/* Top Header */}
+        <header className="h-16 bg-white dark:bg-slate-950 border-b border-slate-200 dark:border-slate-800 px-8 flex items-center justify-between">
+          <h2 className="text-lg font-bold text-slate-800 dark:text-white capitalize">
+            {activeTab}
+          </h2>
+          <div className="flex items-center gap-4">
+            
+            {/* Notification Bell */}
+            <div className="relative" ref={dropdownRef}>
+              <button
+                onClick={() => setShowNotifications(!showNotifications)}
+                className="p-2 bg-slate-50 dark:bg-slate-900 hover:bg-slate-100 rounded-xl border border-slate-200 dark:border-slate-800 transition"
+              >
+                <Bell className="w-5 h-5 text-slate-600 dark:text-slate-300" />
+                {totalReports > 0 && (
+                  <span className="absolute top-1 right-1 bg-[#00C853] w-2.5 h-2.5 rounded-full ring-2 ring-white dark:ring-slate-950" />
                 )}
-              </div>
-              {notifications.length > 0 && (
-                <div className="p-3 border-t border-gray-200 dark:border-gray-700 bg-gray-50/50 dark:bg-gray-800/50 flex space-x-2">
-                  <button 
-                    onClick={markAllAsRead}
-                    className="flex-1 text-sm text-green-600 dark:text-green-400 hover:text-green-700 dark:hover:text-green-300 font-medium transition-colors duration-200 py-1"
-                  >
-                    Mark All Read
-                  </button>
-                  <button 
-                    onClick={(e) => e.stopPropagation()}
-                    className="flex-1 text-sm text-green-600 dark:text-green-400 hover:text-green-700 dark:hover:text-green-300 font-medium transition-colors duration-200 py-1"
-                  >
-                    View All
-                  </button>
+              </button>
+              {showNotifications && (
+                <div className="absolute right-0 mt-2 w-80 bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl shadow-xl overflow-hidden z-55">
+                  <div className="px-4 py-3 border-b border-slate-200 dark:border-slate-800 font-bold text-sm">
+                    Notifications
+                  </div>
+                  <div className="max-h-60 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-900">
+                    <div className="px-4 py-3 text-xs text-slate-500">
+                      System Online: Loaded {totalReports} issue reports.
+                    </div>
+                  </div>
                 </div>
               )}
             </div>
+
+            {/* User Avatar */}
+            {user?.imageUrl ? (
+              <img src={user.imageUrl} alt="Avatar" className="w-8 h-8 rounded-full shadow-sm" />
+            ) : (
+              <div className="w-8 h-8 bg-[#00C853] rounded-full flex items-center justify-center font-bold text-white text-xs">
+                {user?.firstName?.[0] || "C"}
+              </div>
+            )}
+
+          </div>
+        </header>
+
+        {/* Dynamic Tab Content Area */}
+        <main className="flex-1 p-8 overflow-y-auto">
+
+          {/* Tab 1: Dashboard Feed & Stats */}
+          {activeTab === "dashboard" && (
+            <div className="space-y-8 animate-fade-slide-up">
+              
+              {/* Stats Bar */}
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <div className="bg-white dark:bg-slate-950 p-6 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm flex items-center justify-between">
+                  <div>
+                    <span className="text-sm font-semibold text-slate-400">Total Reported</span>
+                    <p className="text-3xl font-bold text-slate-900 dark:text-white mt-1">{totalReports}</p>
+                  </div>
+                  <div className="w-12 h-12 bg-slate-100 dark:bg-slate-900 rounded-xl flex items-center justify-center text-slate-600 dark:text-slate-300">
+                    <FileText className="w-6 h-6" />
+                  </div>
+                </div>
+                <div className="bg-white dark:bg-slate-950 p-6 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm flex items-center justify-between">
+                  <div>
+                    <span className="text-sm font-semibold text-slate-400">Pending Actions</span>
+                    <p className="text-3xl font-bold text-amber-500 mt-1">{pendingReports}</p>
+                  </div>
+                  <div className="w-12 h-12 bg-amber-50 dark:bg-amber-950/20 rounded-xl flex items-center justify-center text-amber-500">
+                    <Clock className="w-6 h-6" />
+                  </div>
+                </div>
+                <div className="bg-white dark:bg-slate-950 p-6 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm flex items-center justify-between">
+                  <div>
+                    <span className="text-sm font-semibold text-slate-400">Resolved Issues</span>
+                    <p className="text-3xl font-bold text-emerald-500 mt-1">{resolvedReports}</p>
+                  </div>
+                  <div className="w-12 h-12 bg-emerald-50 dark:bg-emerald-950/20 rounded-xl flex items-center justify-center text-emerald-500">
+                    <CheckCircle2 className="w-6 h-6" />
+                  </div>
+                </div>
+              </div>
+
+              {/* Issues Grid Section */}
+              <div>
+                <h3 className="text-lg font-bold text-slate-800 dark:text-white mb-6">Recent Reports Feed</h3>
+                
+                {loading && (
+                  <div className="flex justify-center py-12">
+                    <div className="w-10 h-10 border-4 border-[#00C853] border-t-transparent rounded-full animate-spin"></div>
+                  </div>
+                )}
+
+                {error && (
+                  <div className="bg-red-50 dark:bg-red-950/20 border border-red-200 dark:border-red-900 rounded-xl p-4 text-red-600 dark:text-red-400 text-sm flex items-center gap-2">
+                    <AlertCircle className="w-5 h-5 flex-shrink-0" />
+                    <span>{error}</span>
+                  </div>
+                )}
+
+                {!loading && !error && issues.length === 0 && (
+                  <div className="text-center py-16 bg-white dark:bg-slate-950 rounded-2xl border border-slate-200 dark:border-slate-800">
+                    <FileText className="w-12 h-12 text-slate-300 mx-auto mb-3" />
+                    <p className="text-slate-500">No issues reported yet. Click "Report Issue" to file one.</p>
+                  </div>
+                )}
+
+                {!loading && !error && issues.length > 0 && (
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                    {issues.map(issue => (
+                      <div 
+                        key={issue.id} 
+                        className="bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden shadow-sm hover:shadow-md transition duration-300 flex flex-col justify-between"
+                      >
+                        <div>
+                          {issue.image_url && (
+                            <img 
+                              src={issue.image_url} 
+                              alt={issue.title} 
+                              className="w-full h-44 object-cover border-b border-slate-100 dark:border-slate-900"
+                            />
+                          )}
+                          <div className="p-6 space-y-3">
+                            <div className="flex items-center justify-between gap-2">
+                              <span className={`px-2.5 py-0.5 rounded-full text-xs font-semibold border ${statusColors[issue.status] || statusColors["Pending"]}`}>
+                                {issue.status || "Pending"}
+                              </span>
+                              <span className="text-xs text-slate-400 flex items-center gap-1">
+                                <Calendar className="w-3.5 h-3.5" />
+                                {issue.created_at ? new Date(issue.created_at).toLocaleDateString() : "Recent"}
+                              </span>
+                            </div>
+                            <h4 className="text-md font-bold text-slate-900 dark:text-white line-clamp-1">
+                              {issue.title}
+                            </h4>
+                            <p className="text-sm text-slate-500 dark:text-slate-400 line-clamp-3 leading-relaxed">
+                              {issue.description}
+                            </p>
+                          </div>
+                        </div>
+                        {issue.category && (
+                          <div className="px-6 pb-6 pt-2">
+                            <span className="text-xs font-semibold px-2 py-1 bg-slate-100 dark:bg-slate-900 rounded-lg text-slate-600 dark:text-slate-400">
+                              {issue.category}
+                            </span>
+                          </div>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+              </div>
+
+            </div>
           )}
-        </div>
+
+          {/* Tab 2: Report Issue Form */}
+          {activeTab === "issues" && (
+            <div className="max-w-2xl mx-auto bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-2xl p-8 shadow-sm animate-fade-slide-up">
+              <div className="mb-6">
+                <h3 className="text-xl font-bold text-slate-900 dark:text-white">Submit a Civic Report</h3>
+                <p className="text-sm text-slate-400 mt-1">Please provide accurate description and location detail</p>
+              </div>
+
+              <form onSubmit={handleFormSubmit} className="space-y-6">
+                <div>
+                  <label className="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                    Issue Title
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="E.g., Large pothole on main road"
+                    className="w-full rounded-xl px-4 py-3 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 outline-none focus:border-[#00C853] focus:ring-1 focus:ring-[#00C853] transition"
+                    value={formData.title}
+                    onChange={(e) => setFormData(prev => ({ ...prev, title: e.target.value }))}
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                    Description
+                  </label>
+                  <textarea
+                    rows={4}
+                    required
+                    placeholder="Provide description of the civic problem..."
+                    className="w-full rounded-xl px-4 py-3 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 outline-none focus:border-[#00C853] focus:ring-1 focus:ring-[#00C853] transition resize-none"
+                    value={formData.description}
+                    onChange={(e) => setFormData(prev => ({ ...prev, description: e.target.value }))}
+                  />
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  <div>
+                    <label className="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                      Phone Number
+                    </label>
+                    <input
+                      type="tel"
+                      placeholder="Your mobile phone"
+                      className="w-full rounded-xl px-4 py-3 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 outline-none focus:border-[#00C853] focus:ring-1 focus:ring-[#00C853] transition"
+                      value={formData.phone}
+                      onChange={(e) => setFormData(prev => ({ ...prev, phone: e.target.value }))}
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                      Email Address
+                    </label>
+                    <input
+                      type="email"
+                      required
+                      placeholder="yourmail@gmail.com"
+                      className="w-full rounded-xl px-4 py-3 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 outline-none focus:border-[#00C853] focus:ring-1 focus:ring-[#00C853] transition"
+                      value={formData.email}
+                      onChange={(e) => setFormData(prev => ({ ...prev, email: e.target.value }))}
+                    />
+                  </div>
+                </div>
+
+                {/* File Upload */}
+                <div>
+                  <label className="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                    Attach Image
+                  </label>
+                  <div className="w-full border border-dashed border-slate-200 dark:border-slate-800 rounded-xl p-6 bg-slate-50 dark:bg-slate-900 text-center relative hover:bg-slate-100 transition cursor-pointer">
+                    <input
+                      type="file"
+                      accept="image/*"
+                      className="absolute inset-0 opacity-0 cursor-pointer"
+                      onChange={(e) => setFormData(prev => ({ ...prev, file: e.target.files[0] }))}
+                    />
+                    <Upload className="w-8 h-8 text-slate-400 mx-auto mb-2" />
+                    <span className="text-sm font-semibold text-slate-600 dark:text-slate-300">
+                      {formData.file ? formData.file.name : "Click to select or drop report image"}
+                    </span>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-3">
+                  <input
+                    type="checkbox"
+                    id="notify"
+                    className="w-4 h-4 text-[#00C853] focus:ring-[#00C853] border-slate-300 rounded"
+                    checked={formData.notifyByEmail}
+                    onChange={(e) => setFormData(prev => ({ ...prev, notifyByEmail: e.target.checked }))}
+                  />
+                  <label htmlFor="notify" className="text-sm text-slate-600 dark:text-slate-400 font-semibold select-none cursor-pointer">
+                    Notify me by email on updates
+                  </label>
+                </div>
+
+                <button
+                  type="submit"
+                  disabled={submitLoading}
+                  className="w-full bg-[#00C853] hover:bg-[#00B24A] text-white py-3 rounded-xl font-bold transition shadow-md shadow-emerald-500/10 flex items-center justify-center gap-2"
+                >
+                  {submitLoading ? (
+                    <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+                  ) : (
+                    <>
+                      <Plus className="w-5 h-5" />
+                      <span>Submit Report</span>
+                    </>
+                  )}
+                </button>
+              </form>
+            </div>
+          )}
+
+          {/* Tab 3: Profile Detail */}
+          {activeTab === "profile" && (
+            <div className="max-w-2xl mx-auto bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-2xl p-8 shadow-sm animate-fade-slide-up space-y-6">
+              <div className="flex items-center gap-6 pb-6 border-b border-slate-100 dark:border-slate-900">
+                {user?.imageUrl ? (
+                  <img src={user.imageUrl} alt="Profile" className="w-20 h-20 rounded-full border border-slate-200" />
+                ) : (
+                  <div className="w-20 h-20 bg-[#00C853] rounded-full flex items-center justify-center font-bold text-white text-3xl">
+                    {user?.firstName?.[0] || "C"}
+                  </div>
+                )}
+                <div>
+                  <h3 className="text-2xl font-bold">{user?.fullName || "Citizen Account"}</h3>
+                  <p className="text-slate-400 text-sm mt-0.5">Citizen Profile</p>
+                </div>
+              </div>
+
+              <div className="space-y-4 text-sm">
+                <div className="flex justify-between items-center py-3 border-b border-slate-50 dark:border-slate-900">
+                  <span className="font-semibold text-slate-400 flex items-center gap-2">
+                    <UserCheck className="w-4 h-4 text-slate-500" /> First Name
+                  </span>
+                  <span>{user?.firstName || "Citizen"}</span>
+                </div>
+                <div className="flex justify-between items-center py-3 border-b border-slate-50 dark:border-slate-900">
+                  <span className="font-semibold text-slate-400 flex items-center gap-2">
+                    <UserCheck className="w-4 h-4 text-slate-500" /> Last Name
+                  </span>
+                  <span>{user?.lastName || "User"}</span>
+                </div>
+                <div className="flex justify-between items-center py-3 border-b border-slate-50 dark:border-slate-900">
+                  <span className="font-semibold text-slate-400 flex items-center gap-2">
+                    <Mail className="w-4 h-4 text-slate-500" /> Email Address
+                  </span>
+                  <span>{user?.primaryEmailAddress?.emailAddress || "citizen@civiclens.org"}</span>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Tab 4: Settings */}
+          {activeTab === "settings" && (
+            <div className="max-w-2xl mx-auto bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-2xl p-8 shadow-sm animate-fade-slide-up space-y-6">
+              <div>
+                <h3 className="text-xl font-bold">Preferences</h3>
+                <p className="text-slate-400 text-sm mt-1">Configure your personal platform options</p>
+              </div>
+
+              <div className="divide-y divide-slate-100 dark:divide-slate-900">
+                <div className="flex items-center justify-between py-4">
+                  <div>
+                    <p className="font-semibold">Dark Theme Mode</p>
+                    <p className="text-xs text-slate-400">Toggle dark visual mode on or off</p>
+                  </div>
+                  <Switch />
+                </div>
+              </div>
+            </div>
+          )}
+
+        </main>
       </div>
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-        <div className="text-center mb-12">
-          <h2 className="text-4xl font-bold bg-gradient-to-r from-green-600 to-emerald-600 bg-clip-text text-transparent mb-4 dark:from-green-400 dark:to-emerald-400">
-            Welcome, Citizen 👋
-          </h2>
-          <p className="text-gray-600 dark:text-gray-300 text-lg">
-            Your digital gateway to civic engagement and community services
-          </p>
-        </div>
-
-
-<div className="mb-6 flex justify-center">
-  <input
-    type="text"
-    placeholder="Search dashboard features..."
-    value={searchTerm}
-    onChange={(e) => setSearchTerm(e.target.value)}
-    className="w-full max-w-md px-4 py-2 rounded-xl border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-200 shadow-sm focus:ring-2 focus:ring-green-500 focus:outline-none"
-  />
-</div>
-
-
-<div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
-  {dashboardItems
-    .filter(item =>
-      item.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      item.description.toLowerCase().includes(searchTerm.toLowerCase())
-    )
-    .map((item, index) => (
-      <DashboardCard key={index} {...item} />
-  ))}
-</div>
-      </main>
     </div>
   );
 };
-
-
-const DashboardCard = ({ title, description, onClick, icon: Icon, gradient, shadowColor }) => {
-  return (
-    <div
-      onClick={onClick}
-      tabIndex={0}
-      onKeyDown={(e) => {
-        if (e.key === "Enter") onClick();
-      }}
-      className={`group relative bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm rounded-3xl p-6 border border-white/20 dark:border-gray-700 shadow-lg ${shadowColor} hover:shadow-2xl hover:shadow-green-500/30 cursor-pointer transition-all duration-500 hover:-translate-y-2 hover:scale-105 overflow-hidden`}
-    >
-      <div className={`absolute inset-0 bg-gradient-to-br ${gradient} opacity-0 group-hover:opacity-5 transition-opacity duration-500 rounded-3xl`} />
-      
-      <div className="absolute inset-0 rounded-3xl bg-gradient-to-r from-green-400 via-emerald-400 to-teal-400 opacity-0 group-hover:opacity-20 blur-sm transition-opacity duration-500" />
-      
-
-
-      <div className="relative z-10">
-    
-        <div className={`w-20 h-20 bg-gradient-to-br ${gradient} rounded-2xl flex items-center justify-center mb-6 group-hover:scale-110 group-hover:rotate-3 transition-all duration-500 shadow-lg`}>
-          <Icon className="w-10 h-10 text-white" />
-        </div>
-      
-        <h3 className="text-2xl font-bold text-gray-800 dark:text-gray-100 mb-4 group-hover:text-green-700 dark:group-hover:text-green-400 transition-colors duration-300">
-          {title}
-        </h3>
-      
-        <p className="text-gray-600 dark:text-gray-300 leading-relaxed group-hover:text-gray-700 dark:group-hover:text-gray-200 transition-colors duration-300">
-          {description}
-        </p>
-        
-      </div>
- 
-      <div className={`absolute bottom-0 left-0 right-0 h-1 bg-gradient-to-r ${gradient} scale-x-0 group-hover:scale-x-100 transition-transform duration-500 origin-left rounded-b-3xl`} />
-
-
-      <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/10 to-transparent -skew-x-12 -translate-x-full group-hover:translate-x-full transition-transform duration-1000 ease-out" />
-    </div>
-  );
-};
-
 
 export default UserDashboard;

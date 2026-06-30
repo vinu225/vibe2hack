@@ -4,10 +4,8 @@ import { Link, useNavigate } from 'react-router-dom';
 import { ToastContainer, toast } from 'react-toastify';
 import { FcGoogle } from "react-icons/fc";
 import { FaGithub, FaExclamationCircle } from "react-icons/fa";
-
 import { motion } from "framer-motion";
 import 'react-toastify/dist/ReactToastify.css';
-import loginImage from "../../assets/signup.png"; 
 
 const Login = () => {
   const { signIn, setActive } = useSignIn();
@@ -34,7 +32,6 @@ const Login = () => {
   }, [email]);
 
   useEffect(() => {
-    // Only clear the "required" error, not API errors
     if (code && errors.code === 'Verification code is required') {
       setErrors(p => ({ ...p, code: null }));
     }
@@ -45,8 +42,6 @@ const Login = () => {
     }
   }, [code, errors.code]);
 
-
-  // Step 1: Request magic code
   const handleEmailSubmit = async (e) => {
     e.preventDefault();
     if (!email) {
@@ -69,8 +64,6 @@ const Login = () => {
     }
   };
 
-
-  // Step 2: Verify code
   const handleCodeSubmit = async (e) => {
     e.preventDefault();
     if (!code) {
@@ -89,7 +82,7 @@ const Login = () => {
       if (result.status === 'complete') {
         await setActive({ session: result.createdSessionId });
         toast.success("🎉 Login Successful");
-        setTimeout(() => navigate('/home'), 1000);
+        setTimeout(() => navigate('/user/dashboard'), 1000);
       }
     } catch (err) {
       const errorMessage = "Verification code is wrong.";
@@ -97,214 +90,147 @@ const Login = () => {
       setErrors(p => ({ ...p, code: errorMessage }));
       setIsValid(p => ({ ...p, code: false }));
     }
-
   };
 
-
-
-  // OAuth Sign In
   const handleOAuthSignIn = async (provider) => {
-    await signIn.authenticateWithRedirect({
-      strategy: `oauth_${provider}`,
-      redirectUrl: '/home',
-      redirectUrlComplete: '/home'
-    });
+    try {
+      await signIn.authenticateWithRedirect({
+        strategy: `oauth_${provider}`,
+        redirectUrl: '/user/dashboard',
+        redirectUrlComplete: '/user/dashboard'
+      });
+    } catch (err) {
+      toast.error("Failed to initiate social login.");
+    }
   };
-
-  const emailBorderColor = errors.email
-    ? '#ef4444' // red-500
-    : isValid.email
-    ? '#22c55e' // green-500
-    : '#86efac'; // green-300
-
-  const codeBorderColor = errors.code
-    ? '#ef4444' // red-500
-    : isValid.code
-    ? '#22c55e' // green-500
-    : '#86efac'; // green-300
 
   return (
+    <div className="min-h-screen bg-slate-50 dark:bg-slate-900 flex items-center justify-center p-4 font-sans selection:bg-emerald-500 selection:text-white">
+      <motion.div
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.5 }}
+        className="w-full max-w-[400px] bg-white dark:bg-slate-950 rounded-xl border border-slate-200 dark:border-slate-800 shadow-lg p-8"
+      >
+        {/* Header */}
+        <div className="text-center mb-8">
+          <h2 className="text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight">
+            Welcome back
+          </h2>
+          <p className="text-xs text-slate-400 dark:text-slate-500 mt-2 font-medium uppercase tracking-wider">
+            Sign in to your CivicLens portal
+          </p>
+        </div>
 
-    <div 
-      className="flex flex-col md:flex-row min-h-screen items-center justify-center font-inter relative"
-      
-    >
-        {/* Left Side - Image */}
-        <motion.div
-        initial={{ opacity: 0, x: -40 }}
-        animate={{ opacity: 1, x: 0 }}
-        transition={{ duration: 0.6 }}
-        className="hidden md:flex md:w-1/2 justify-center items-center bg-transparent"
-        >
-        <motion.img
-            src={loginImage}
-            alt="Login Illustration"
-            className="w-full h-[80vh] object-contain drop-shadow-2xl rounded-xl"
-            animate={{
-            y: [0, -25, 0],
-            }}
-            transition={{
-            duration: 4,
-            repeat: Infinity,
-            ease: "easeInOut"
-            }}
-        />
-        </motion.div>
-        {/* Right Side - Login Form */}
-        <motion.div
-            initial={{ opacity: 0, y: 30 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6 }}
-            className="md:w-1/2 w-full flex justify-center"
-            
-        >
-            <div className="rounded-2xl border border-green-500 bg-white/70 backdrop-blur-md p-8 shadow-2xl md:p-10 w-full max-w-md" style={{
-            background: 'rgba(34,197,94,0.15)',
-            backdropFilter: 'blur(10px)'
-        }}>
-            
-            {/* Title */}
-            <h2 className="text-3xl font-bold text-center mb-2 text-green-700">
-                Welcome Back
-            </h2>
-            <p className="text-center text-sm text-gray-600 mb-6">
-                Sign in to access your account
-            </p>
-
-            {/* Step 1: Enter Email */}
-            {step === 1 && (
-                <motion.form
-                noValidate
-                initial={{ opacity: 0, x: 20 }}
-                animate={{ opacity: 1, x: 0 }}
-                transition={{ duration: 0.4 }}
-                onSubmit={handleEmailSubmit}
-                className="space-y-4"
-                >
-
-                <div>
-                    <input
-                        type="email"
-                        placeholder="Enter your email"
-                        className="w-full rounded-lg p-3 outline-none bg-white/80 text-black"
-                        style={{
-                            border: `1px solid ${emailBorderColor}`,
-                            transition: 'border-color 0.2s'
-                        }}
-                        value={email}
-                        onChange={(e) => setEmail(e.target.value)}
-                    />
-
-                    {errors.email && (
-                        <p className="text-red-500 text-sm flex items-center pt-1">
-
-                            <FaExclamationCircle className="mr-1" />
-                            {errors.email}
-                        </p>
-                    )}
-                </div>
-
-
-
-                <button
-                    type="submit"
-                    className="w-full bg-green-500 hover:bg-green-600 text-white rounded-lg py-2 font-medium transition"
-                >
-                    Continue
-                </button>
-                </motion.form>
-            )}
-
-            {/* Step 2: Enter Code */}
-            {step === 2 && (
-                <motion.form
-                noValidate
-                initial={{ opacity: 0, x: -20 }}
-                animate={{ opacity: 1, x: 0 }}
-                transition={{ duration: 0.4 }}
-                onSubmit={handleCodeSubmit}
-                className="space-y-4"
-                >
-
-                <div>
-                    <input
-                        type="text"
-                        placeholder="Enter verification code"
-                        className="w-full rounded-lg p-3 outline-none bg-white/80 text-black"
-                        style={{
-                            border: `1px solid ${codeBorderColor}`,
-                            transition: 'border-color 0.2s'
-                        }}
-                        value={code}
-                        onChange={(e) => setCode(e.target.value)}
-                    />
-
-                    {errors.code && (
-                        <p className="text-red-500 text-sm flex items-center pt-1">
-
-                            <FaExclamationCircle className="mr-1" />
-                            {errors.code}
-                        </p>
-                    )}
-                </div>
-
-
-
-                <button
-                    type="submit"
-                    className="w-full bg-green-500 hover:bg-green-600 text-white rounded-lg py-2 font-medium transition"
-                >
-                    Verify & Continue
-                </button>
-                </motion.form>
-            )}
-
-            {/* Divider */}
-            <div className="my-6 flex items-center">
-                <hr className="flex-grow border-green-300" />
-                <span className="px-3 text-sm text-gray-500">OR</span>
-                <hr className="flex-grow border-green-300" />
-            </div>
-
-            {/* OAuth Buttons */}
-            <div className="space-y-3">
-                <button
-                onClick={() => handleOAuthSignIn('google')}
-                className="w-full flex items-center justify-center gap-3 border border-green-500 rounded-lg py-2 hover:bg-green-500 hover:text-white transition bg-white/80 text-black"
-                >
-                <FcGoogle size={20} />
-                Continue with Google
-                </button>
-                <button
-                onClick={() => handleOAuthSignIn('github')}
-                className="w-full flex items-center justify-center gap-3 border border-green-500 rounded-lg py-2 hover:bg-green-500 hover:text-white transition bg-white/80 text-black"
-                >
-                <FaGithub size={20} />
-                Continue with GitHub
-                </button>
-            </div>
-
-            {/* Footer */}
-            <div className="text-center pt-6">
-                <Link
-                to="/"
-                className="inline-block text-sm text-green-700 hover:underline"
-                >
-                ← Back to Home
-                </Link>
-                <p className="text-sm text-gray-600 mt-4">
-                    Don’t have an account?{' '}
-                    <Link to="/signup" className="text-green-700 hover:underline font-medium">
-                        Sign up
-                    </Link>
+        {/* Form Step 1: Email */}
+        {step === 1 && (
+          <form onSubmit={handleEmailSubmit} className="space-y-5" noValidate>
+            <div>
+              <label htmlFor="email" className="block text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1.5">
+                Email Address
+              </label>
+              <input
+                id="email"
+                type="email"
+                placeholder="you@example.com"
+                className={`w-full h-12 rounded-xl px-4 bg-slate-50 dark:bg-slate-900 text-slate-950 dark:text-white border outline-none transition duration-200 ${
+                  errors.email
+                    ? 'border-red-500 focus:border-red-500'
+                    : 'border-slate-200 dark:border-slate-800 focus:border-[#00C853] focus:ring-1 focus:ring-[#00C853]'
+                }`}
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+              />
+              {errors.email && (
+                <p className="text-red-500 text-xs flex items-center mt-1.5">
+                  <FaExclamationCircle className="mr-1" />
+                  {errors.email}
                 </p>
+              )}
             </div>
 
-            </div>
-        </motion.div>
+            <button
+              type="submit"
+              className="w-full h-12 bg-[#00C853] hover:bg-[#00B24A] text-white rounded-xl font-bold transition shadow-md shadow-emerald-500/10"
+            >
+              Continue
+            </button>
+          </form>
+        )}
 
-        {/* Toast */}
-        <ToastContainer position="top-right" autoClose={3000} />
+        {/* Form Step 2: Code */}
+        {step === 2 && (
+          <form onSubmit={handleCodeSubmit} className="space-y-5" noValidate>
+            <div>
+              <label htmlFor="code" className="block text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1.5">
+                Verification Code
+              </label>
+              <input
+                id="code"
+                type="text"
+                placeholder="Enter 6-digit code"
+                className={`w-full h-12 rounded-xl px-4 bg-slate-50 dark:bg-slate-900 text-slate-950 dark:text-white border outline-none transition duration-200 ${
+                  errors.code
+                    ? 'border-red-500 focus:border-red-500'
+                    : 'border-slate-200 dark:border-slate-800 focus:border-[#00C853] focus:ring-1 focus:ring-[#00C853]'
+                }`}
+                value={code}
+                onChange={(e) => setCode(e.target.value)}
+              />
+              {errors.code && (
+                <p className="text-red-500 text-xs flex items-center mt-1.5">
+                  <FaExclamationCircle className="mr-1" />
+                  {errors.code}
+                </p>
+              )}
+            </div>
+
+            <button
+              type="submit"
+              className="w-full h-12 bg-[#00C853] hover:bg-[#00B24A] text-white rounded-xl font-bold transition shadow-md shadow-emerald-500/10"
+            >
+              Verify & Sign In
+            </button>
+          </form>
+        )}
+
+        {/* Divider */}
+        <div className="my-6 flex items-center text-xs text-slate-400 uppercase tracking-wider">
+          <hr className="flex-grow border-slate-200 dark:border-slate-800" />
+          <span className="px-3">or continue with</span>
+          <hr className="flex-grow border-slate-200 dark:border-slate-800" />
+        </div>
+
+        {/* Social Authentication */}
+        <div className="grid grid-cols-2 gap-4">
+          <button
+            onClick={() => handleOAuthSignIn('google')}
+            className="flex items-center justify-center gap-2.5 h-12 border border-slate-200 dark:border-slate-800 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-900 transition font-bold text-sm text-slate-700 dark:text-slate-300"
+          >
+            <FcGoogle size={18} />
+            <span>Google</span>
+          </button>
+          <button
+            onClick={() => handleOAuthSignIn('github')}
+            className="flex items-center justify-center gap-2.5 h-12 border border-slate-200 dark:border-slate-800 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-900 transition font-bold text-sm text-slate-700 dark:text-slate-300"
+          >
+            <FaGithub size={18} className="text-slate-950 dark:text-white" />
+            <span>GitHub</span>
+          </button>
+        </div>
+
+        {/* Footer */}
+        <div className="mt-8 text-center border-t border-slate-100 dark:border-slate-900 pt-6">
+          <p className="text-sm text-slate-500 dark:text-slate-400">
+            Don't have an account?{' '}
+            <Link to="/signup" className="text-[#00C853] hover:text-[#00B24A] font-bold no-underline transition">
+              Sign up
+            </Link>
+          </p>
+        </div>
+      </motion.div>
+
+      <ToastContainer position="top-right" autoClose={3000} hideProgressBar />
     </div>
   );
 };

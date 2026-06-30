@@ -5,7 +5,7 @@ const process = require("process");
 const numCPUs = os.cpus().length;
 if (cluster.isPrimary) {
   console.log(`======================================`);
-  console.log(`Civix Backend Primary Process Started`);
+  console.log(`CivicLens Backend Primary Process Started`);
   console.log(`Primary PID:${process.pid}`);
   console.log(`=======================================`);
   console.log(`Forking server for ${numCPUs} CPU Cores...`);
@@ -63,8 +63,8 @@ if (cluster.isPrimary) {
     cors({
       origin: [
         "http://localhost:3000",
-        "https://civix-phi.vercel.app/login",
-        "https://civix-phi.vercel.app/signup",
+        "https://civiclens-phi.vercel.app/login",
+        "https://civiclens-phi.vercel.app/signup",
       ],
       credentials: true,
     })
