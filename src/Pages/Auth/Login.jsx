@@ -7,7 +7,7 @@ import { FaGithub, FaExclamationCircle } from "react-icons/fa";
 
 import { motion } from "framer-motion";
 import 'react-toastify/dist/ReactToastify.css';
-import loginImage from "../assets/signup.png"; 
+import loginImage from "../../assets/signup.png"; 
 
 const Login = () => {
   const { signIn, setActive } = useSignIn();

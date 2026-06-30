@@ -1,4 +1,4 @@
-const User = require('../models/userModel.js');
+const pool = require('../config/db.js');
 const xss = require('xss');
 const { asyncHandler } = require('../utils/asyncHandler.js');
 const { uploadOnCloudinary } = require('../utils/cloudinary.js');
@@ -7,20 +7,23 @@ const { uploadOnCloudinary } = require('../utils/cloudinary.js');
 const getUserByClerkId = asyncHandler(async (req, res) => {
   const { clerkUserId } = req.params;
   
-  const user = await User.findByClerkId(clerkUserId);
+  const result = await pool.query("SELECT * FROM users WHERE clerk_user_id = $1", [clerkUserId]);
+  const user = result.rows[0];
   
   if (!user) {
     return res.status(404).json({ error: 'User not found' });
   }
 
+  const isComplete = !!(user.name && user.email && user.location);
+
   res.json({
-    id: user._id,
+    id: user.id,
     name: user.name,
     email: user.email,
     role: user.role,
     location: user.location,
-    profilePictureUrl: user.profilePictureUrl || null,
-    isProfileComplete: user.isProfileComplete()
+    profilePictureUrl: user.profile_picture_url || null,
+    isProfileComplete: isComplete
   });
 });
 
@@ -42,39 +45,53 @@ const updateUserProfile = asyncHandler(async (req, res) => {
   const sanitizedLocation = xss(location);
 
   // Check if email is already taken by another user
-  const existingUser = await User.findOne({ 
-    email: sanitizedEmail, 
-    clerkUserId: { $ne: clerkUserId } 
-  });
+  const existingUserResult = await pool.query(
+    "SELECT * FROM users WHERE email = $1 AND (clerk_user_id IS NULL OR clerk_user_id != $2)",
+    [sanitizedEmail, clerkUserId]
+  );
   
-  if (existingUser) {
+  if (existingUserResult.rows.length > 0) {
     return res.status(409).json({ error: 'Email already taken by another user' });
   }
 
-  // Find and update user
-  const user = await User.findOneAndUpdate(
-    { clerkUserId },
-    { 
-      name: sanitizedName, 
-      email: sanitizedEmail, 
-      location: sanitizedLocation,
-      ...(profilePictureUrl ? { profilePictureUrl: xss(profilePictureUrl) } : {})
-    },
-    { new: true, runValidators: true }
-  );
+  // Update user
+  let queryText;
+  let params;
+  if (profilePictureUrl) {
+    queryText = `
+      UPDATE users 
+      SET name = $1, email = $2, location = $3, profile_picture_url = $4, updated_at = CURRENT_TIMESTAMP
+      WHERE clerk_user_id = $5 
+      RETURNING *
+    `;
+    params = [sanitizedName, sanitizedEmail, sanitizedLocation, xss(profilePictureUrl), clerkUserId];
+  } else {
+    queryText = `
+      UPDATE users 
+      SET name = $1, email = $2, location = $3, updated_at = CURRENT_TIMESTAMP
+      WHERE clerk_user_id = $4 
+      RETURNING *
+    `;
+    params = [sanitizedName, sanitizedEmail, sanitizedLocation, clerkUserId];
+  }
+
+  const result = await pool.query(queryText, params);
+  const user = result.rows[0];
 
   if (!user) {
     return res.status(404).json({ error: 'User not found' });
   }
 
+  const isComplete = !!(user.name && user.email && user.location);
+
   res.json({
-    id: user._id,
+    id: user.id,
     name: user.name,
     email: user.email,
     role: user.role,
     location: user.location,
-    profilePictureUrl: user.profilePictureUrl || null,
-    isProfileComplete: user.isProfileComplete(),
+    profilePictureUrl: user.profile_picture_url || null,
+    isProfileComplete: isComplete,
     message: 'Profile updated successfully'
   });
 });
@@ -90,38 +107,46 @@ const createOrUpdateUserProfile = asyncHandler(async (req, res) => {
   }
 
   // Try to find existing user by Clerk ID
-  let user = await User.findByClerkId(clerkUserId);
+  const existingUserResult = await pool.query("SELECT * FROM users WHERE clerk_user_id = $1", [clerkUserId]);
+  let user = existingUserResult.rows[0];
 
   if (user) {
     // Update existing user
-    user.email = email;
-    if (name) user.name = name;
-    if (location) user.location = location;
-    if (profilePictureUrl) user.profilePictureUrl = profilePictureUrl;
-    await user.save();
+    const updateResult = await pool.query(
+      `UPDATE users 
+       SET email = $1, 
+           name = COALESCE($2, name), 
+           location = COALESCE($3, location), 
+           profile_picture_url = COALESCE($4, profile_picture_url),
+           updated_at = CURRENT_TIMESTAMP
+       WHERE clerk_user_id = $5 
+       RETURNING *`,
+      [email, name || null, location || null, profilePictureUrl || null, clerkUserId]
+    );
+    user = updateResult.rows[0];
   } else {
     // Create new user
-    user = new User({
-      clerkUserId,
-      email,
-      name: name || null,
-      location: location || null,
-      profilePictureUrl: profilePictureUrl || null,
-      password: 'clerk-auth', // Placeholder since Clerk handles auth
-      role: email.endsWith(process.env.DOMAIN_NAME || '@admin.com') ? 'admin' : 'user'
-    });
-    await user.save();
+    const role = email.endsWith(process.env.DOMAIN_NAME || '@admin.com') ? 'admin' : 'user';
+    const insertResult = await pool.query(
+      `INSERT INTO users (clerk_user_id, email, name, location, profile_picture_url, password, role)
+       VALUES ($1, $2, $3, $4, $5, $6, $7)
+       RETURNING *`,
+      [clerkUserId, email, name || null, location || null, profilePictureUrl || null, 'clerk-auth', role]
+    );
+    user = insertResult.rows[0];
   }
 
+  const isComplete = !!(user.name && user.email && user.location);
+
   res.json({
-    id: user._id,
+    id: user.id,
     name: user.name,
     email: user.email,
     role: user.role,
     location: user.location,
-    profilePictureUrl: user.profilePictureUrl || null,
-    isProfileComplete: user.isProfileComplete(),
-    message: user.isProfileComplete() ? 'Profile complete' : 'Profile incomplete'
+    profilePictureUrl: user.profile_picture_url || null,
+    isProfileComplete: isComplete,
+    message: isComplete ? 'Profile complete' : 'Profile incomplete'
   });
 });
 
@@ -146,11 +171,14 @@ module.exports = {
 
     const imageUrl = cloudinaryResponse.secure_url;
 
-    const user = await User.findOneAndUpdate(
-      { clerkUserId },
-      { profilePictureUrl: imageUrl },
-      { new: true }
+    const result = await pool.query(
+      `UPDATE users 
+       SET profile_picture_url = $1, updated_at = CURRENT_TIMESTAMP 
+       WHERE clerk_user_id = $2 
+       RETURNING *`,
+      [imageUrl, clerkUserId]
     );
+    const user = result.rows[0];
 
     if (!user) {
       return res.status(404).json({ error: 'User not found' });

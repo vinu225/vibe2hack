@@ -2,8 +2,8 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useUser } from '@clerk/clerk-react';
 import { toast } from 'react-toastify';
-import useProfileStatus from '../hooks/useProfileStatus';
-import csrfManager from '../utils/csrfManager';
+import useProfileStatus from '../../hooks/useProfileStatus';
+import csrfManager from '../../utils/csrfManager';
 import 'react-toastify/dist/ReactToastify.css';
 
 const ProfileSetup = ({onComplete}) => {

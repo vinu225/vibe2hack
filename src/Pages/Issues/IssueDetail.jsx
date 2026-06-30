@@ -1,5 +1,5 @@
 // src/Pages/IssueDetail.jsx
-import CopyLinkButton from '../components/ui/CopyLinkButton';
+import CopyLinkButton from '../../components/ui/CopyLinkButton';
 
 export default function IssueDetail() {
   // Fetch issue data here...

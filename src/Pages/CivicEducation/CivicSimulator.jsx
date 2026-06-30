@@ -17,9 +17,9 @@ import {
   Home
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import ScenarioCard from '../components/ScenarioCard';
-import SimulatorResult from '../components/SimulatorResult';
-import { calculateResults, getRandomScenario } from '../utils/SimulatorLogic';
+import ScenarioCard from '../../components/ScenarioCard';
+import SimulatorResult from '../../components/SimulatorResult';
+import { calculateResults, getRandomScenario } from '../../utils/SimulatorLogic';
 
 const CivicSimulator = () => {
   const [currentScenario, setCurrentScenario] = useState(null);

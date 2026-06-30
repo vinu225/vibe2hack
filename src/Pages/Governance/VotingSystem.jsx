@@ -8,7 +8,7 @@ import {
   TrendingUp,
   CheckCircle2
 } from 'lucide-react';
-import VotingFeedbackModal from '../components/voting/VotingFeedbackModal';
+import VotingFeedbackModal from '../../components/voting/VotingFeedbackModal';
 import toast from 'react-hot-toast';
 
 const VotingSystem = () => {
